@@ -16,7 +16,9 @@
     "format:check": "prettier --check .",
     "typecheck": "tsc -b",
     "test": "vitest run",
-    "prepare": "git config core.hooksPath .githooks || exit 0"
+    "prepare": "git config core.hooksPath .githooks || exit 0",
+    "dev:api:mock": "wrangler dev --local --var AI_MODE:mock",
+    "deploy:api": "wrangler deploy --var VERSION:$(git rev-parse --short HEAD)"
   },
   "overrides": {
     "eslint-plugin-jsx-a11y": {

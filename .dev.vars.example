@@ -1,0 +1,8 @@
+# Copy to .dev.vars. Read only by "npm run dev:api" and "npm run dev:api:mock".
+ALLOWED_ORIGINS=http://localhost:5173
+
+# "live" calls Workers AI and uses the daily free limit of your Cloudflare account.
+AI_MODE=live
+
+# "true" lets scripts/bench-models.ts choose the model with the X-Model header.
+ALLOW_MODEL_OVERRIDE=false

@@ -1,0 +1,154 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { errorResponseSchema } from '../shared/schema/api.ts';
+import { analysisResultSchema } from '../shared/schema/result.ts';
+import type { Env } from './env.ts';
+import worker from './index.ts';
+import { aiAnswer, analyzeBody, chatCompletion, fakeAi, post, testEnv } from './testing.ts';
+
+const send = (env: Partial<Env>, body = analyzeBody(), headers = {}) =>
+  worker.fetch(post('/api/analyze', body, headers), testEnv(env));
+
+async function result(response: Response) {
+  expect(response.status).toBe(200);
+  return analysisResultSchema.parse(await response.json());
+}
+
+async function errorCode(response: Response) {
+  return errorResponseSchema.parse(await response.json()).error.code;
+}
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+describe('POST /api/analyze', () => {
+  it('builds the public result from the answer of the model', async () => {
+    const ai = fakeAi(chatCompletion(aiAnswer()));
+    const body = await result(await send({ AI: ai.binding }));
+
+    expect(body.document).toEqual({
+      fileName: 'umowa.pdf',
+      pages: 2,
+      language: 'pl',
+      type: 'umowa',
+      title: 'Umowa najmu',
+      date: '2026-05-04',
+    });
+    expect(body.summary).toBe('Zdanie pierwsze. Zdanie drugie. Zdanie trzecie.');
+    expect(body.entities).toEqual({ organizations: ['Alfa sp. z o.o.'], people: ['Jan Testowy'] });
+    expect(body.amounts).toEqual([{ value: 4500, currency: 'PLN', context: 'czynsz' }]);
+    expect(ai.calls).toHaveLength(1);
+  });
+
+  it('never takes the file name or the page count from the model', async () => {
+    const answer = { ...aiAnswer(), fileName: 'inny.pdf', pages: 99 };
+    const body = await result(await send({ AI: fakeAi(chatCompletion(answer)).binding }));
+    expect(body.document.fileName).toBe('umowa.pdf');
+    expect(body.document.pages).toBe(2);
+  });
+
+  it('reports the model and its cost in neurons', async () => {
+    const usage = { prompt_tokens: 8000, completion_tokens: 1500 };
+    const body = await result(
+      await send({ AI: fakeAi(chatCompletion(aiAnswer(), usage)).binding }),
+    );
+    expect(body.meta.model).toBe('@cf/google/gemma-4-26b-a4b-it');
+    // 8000 * 9091 / 1M + 1500 * 27273 / 1M
+    expect(body.meta.usage).toEqual({ inputTokens: 8000, outputTokens: 1500, neurons: 113.6 });
+  });
+
+  it('warns about pages without text and about truncated text', async () => {
+    const body = await result(
+      await send(
+        { AI: fakeAi(chatCompletion(aiAnswer())).binding },
+        analyzeBody({ pageCount: 4, pagesWithoutText: [3, 4], truncated: true }),
+      ),
+    );
+    expect(body.warnings.map(({ code, pages }) => ({ code, pages }))).toEqual([
+      { code: 'NO_TEXT_PAGES', pages: [3, 4] },
+      { code: 'TRUNCATED', pages: undefined },
+    ]);
+    expect(body.meta.truncated).toBe(true);
+  });
+});
+
+describe('an invalid answer of the model', () => {
+  it('is repaired with one more question that lists the errors', async () => {
+    const invalid = { ...aiAnswer(), summarySentences: ['Jedno zdanie.'] };
+    const ai = fakeAi(chatCompletion(invalid), chatCompletion(aiAnswer()));
+    const body = await result(await send({ AI: ai.binding }));
+
+    expect(ai.calls).toHaveLength(2);
+    const messages = JSON.stringify(ai.calls[1]?.inputs.messages);
+    expect(messages).toContain('Jedno zdanie.');
+    expect(messages).toContain('summarySentences');
+    expect(body.meta.usage.inputTokens).toBe(200); // both calls are counted
+  });
+
+  it('ends with an error after the second failure', async () => {
+    const ai = fakeAi(chatCompletion('Nie mogę pomóc.'), chatCompletion('{"language":"pl"'));
+    const response = await send({ AI: ai.binding });
+    expect(response.status).toBe(502);
+    expect(await errorCode(response)).toBe('AI_INVALID_OUTPUT');
+    expect(ai.calls).toHaveLength(2);
+  });
+});
+
+describe('an error of Workers AI', () => {
+  it.each([
+    ['3036: You have used up your daily free allocation', 503, 'AI_QUOTA_EXHAUSTED'],
+    ['3040: Capacity temporarily exceeded, please try again.', 503, 'AI_BUSY'],
+    ['3007: Request timeout', 504, 'AI_TIMEOUT'],
+    ['5028: model was deprecated', 500, 'INTERNAL'],
+  ])('"%s" becomes %i %s without another attempt', async (message, status, code) => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const ai = fakeAi(new Error(message));
+    const response = await send({ AI: ai.binding });
+    expect(response.status).toBe(status);
+    const body = await response.text();
+    expect(body).toContain(code);
+    expect(body).not.toContain(message); // no internal details for the client
+    expect(ai.calls).toHaveLength(1);
+  });
+
+  it('reports our own time limit as AI_TIMEOUT', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const ai = fakeAi(new DOMException('The operation was aborted due to timeout', 'TimeoutError'));
+    expect(await errorCode(await send({ AI: ai.binding }))).toBe('AI_TIMEOUT');
+  });
+
+  it('is logged without the text of the document', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    await send({ AI: fakeAi(new Error('5028: model was deprecated')).binding });
+    expect(log).toHaveBeenCalledOnce();
+    const logged = JSON.stringify(log.mock.calls);
+    expect(logged).toContain('5028');
+    expect(logged).not.toContain('Czynsz');
+    expect(logged).not.toContain('umowa.pdf');
+  });
+});
+
+describe('modes', () => {
+  it('mock returns a synthetic result without calling the model', async () => {
+    const ai = fakeAi();
+    const body = await result(await send({ AI: ai.binding, AI_MODE: 'mock' }));
+    expect(ai.calls).toHaveLength(0);
+    expect(body.meta.model).toBe('mock');
+    expect(body.meta.usage.neurons).toBe(0);
+    expect(body.document.fileName).toBe('umowa.pdf');
+  });
+
+  it('ignores a model chosen by the client in production', async () => {
+    const ai = fakeAi(chatCompletion(aiAnswer()));
+    await send({ AI: ai.binding }, analyzeBody(), { 'X-Model': '@cf/openai/gpt-oss-120b' });
+    expect(ai.calls[0]?.model).toBe('@cf/google/gemma-4-26b-a4b-it');
+  });
+
+  it('accepts a model chosen by the benchmark script when .dev.vars allows it', async () => {
+    const ai = fakeAi(chatCompletion(aiAnswer()));
+    await send({ AI: ai.binding, ALLOW_MODEL_OVERRIDE: 'true' }, analyzeBody(), {
+      'X-Model': '@cf/openai/gpt-oss-120b',
+    });
+    expect(ai.calls[0]?.model).toBe('@cf/openai/gpt-oss-120b');
+  });
+});

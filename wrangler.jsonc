@@ -1,0 +1,30 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "pdf-insight-api",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-16",
+  "workers_dev": true,
+  "preview_urls": false,
+
+  // Workers AI is reached through this binding, so the project has no API key at all.
+  "ai": { "binding": "AI", "remote": true },
+
+  // Requests per IP address per minute, counted separately in every Cloudflare location.
+  "ratelimits": [
+    {
+      "name": "RATE_LIMITER",
+      "namespace_id": "1001",
+      "simple": { "limit": 10, "period": 60 },
+    },
+  ],
+
+  // Not secret. Local values come from .dev.vars.
+  "vars": {
+    "ALLOWED_ORIGINS": "https://konradakai.github.io",
+    "AI_MODE": "live",
+    "AI_MODEL": "@cf/google/gemma-4-26b-a4b-it",
+  },
+
+  // Keep our own error logs (codes and times), but not the log of every request with its IP address.
+  "observability": { "enabled": true, "logs": { "invocation_logs": false } },
+}
