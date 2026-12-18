@@ -55,10 +55,12 @@ export function useAnalysis() {
   function retry(): void {
     if (state.status !== 'error') return;
     const { request, file } = state;
-    if (file) start([file]);
-    if (!request) return;
-    dispatch({ type: 'retried', at: Date.now() });
-    void run(() => Promise.resolve(request));
+    if (file) {
+      start([file]); // reading the scans failed, so there is no text yet
+    } else if (request) {
+      dispatch({ type: 'retried', at: Date.now() });
+      void run(() => Promise.resolve(request));
+    }
   }
 
   /** Shows a saved result without asking the model again. */
