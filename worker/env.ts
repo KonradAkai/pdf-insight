@@ -1,14 +1,12 @@
 /** Bindings and variables of the Worker, configured in wrangler.jsonc and .dev.vars. */
 
-export interface AiRunOptions {
-  signal?: AbortSignal;
-  /** Fail at once when the model has no free capacity, instead of waiting in a queue. */
-  rejectIfBusy?: boolean;
-}
-
 /** The only method of the Workers AI binding that we use. Tests replace it with a fake. */
 export interface AiBinding {
-  run(model: string, inputs: Record<string, unknown>, options?: AiRunOptions): Promise<unknown>;
+  run(
+    model: string,
+    inputs: Record<string, unknown>,
+    options: { signal: AbortSignal },
+  ): Promise<unknown>;
 }
 
 export interface Env {

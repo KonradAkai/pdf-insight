@@ -1,11 +1,9 @@
-import type { AiResponse, Overview } from '../schema/ai.ts';
+import type { AiResponse, Description, Values } from '../schema/ai.ts';
 
-/** One answer from the answers about all parts: the texts from the overview, the lists joined. */
-export function mergeParts(parts: AiResponse[], overview: Overview): AiResponse {
+/** Joins the description of the document with the lists from all its parts. */
+export function mergeAnswers(description: Description, parts: Values[]): AiResponse {
   return {
-    ...overview,
-    organizations: parts.flatMap(({ organizations }) => organizations),
-    people: parts.flatMap(({ people }) => people),
+    ...description,
     amounts: parts.flatMap(({ amounts }) => amounts),
     dates: parts.flatMap(({ dates }) => dates),
     suspiciousInstructions: parts.flatMap(({ suspiciousInstructions }) => suspiciousInstructions),

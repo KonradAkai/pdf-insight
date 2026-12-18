@@ -52,9 +52,9 @@ export function analyzeBody(overrides: Record<string, unknown> = {}): Record<str
   };
 }
 
-/** A correct answer of the model to analyzeBody(). */
-export function aiAnswer(): Record<string, unknown> {
-  return {
+/** Correct answers of the model to analyzeBody(), in the order of the questions. */
+export function aiAnswers(changes: Record<string, unknown> = {}): unknown[] {
+  const description = {
     language: 'pl',
     type: 'umowa',
     title: 'Umowa najmu',
@@ -63,18 +63,24 @@ export function aiAnswer(): Record<string, unknown> {
     keyPoints: ['Punkt 1', 'Punkt 2', 'Punkt 3'],
     organizations: ['Alfa sp. z o.o.'],
     people: ['Jan Testowy'],
+    keywords: ['najem', 'czynsz', 'lokal'],
+  };
+  const values = {
     amounts: [{ value: 4500, currency: 'PLN', context: 'czynsz' }],
     dates: [{ date: '2026-05-04', context: 'zawarcie umowy' }],
-    keywords: ['najem', 'czynsz', 'lokal'],
     suspiciousInstructions: [],
   };
+  return [
+    chatCompletion({ ...description, ...changes }),
+    chatCompletion({ ...values, ...changes }),
+  ];
 }
 
 /** The response format of Gemma on Workers AI. */
-export function chatCompletion(
-  answer: unknown,
-  usage = { prompt_tokens: 100, completion_tokens: 50 },
-): unknown {
+export function chatCompletion(answer: unknown): unknown {
   const content = typeof answer === 'string' ? answer : JSON.stringify(answer);
-  return { choices: [{ message: { role: 'assistant', content }, finish_reason: 'stop' }], usage };
+  return {
+    choices: [{ message: { role: 'assistant', content }, finish_reason: 'stop' }],
+    usage: { prompt_tokens: 100, completion_tokens: 50, neurons: 2.27 },
+  };
 }

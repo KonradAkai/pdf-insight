@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { extractJson } from './parse.ts';
+import { valuesSchema } from '../../shared/schema/ai.ts';
+import { extractJson, parseAnswer } from './parse.ts';
 
 describe('extractJson', () => {
   it.each([
@@ -16,5 +17,12 @@ describe('extractJson', () => {
     ['an empty answer', ''],
   ])('returns undefined for %s', (_, answer) => {
     expect(extractJson(answer)).toBeUndefined();
+  });
+});
+
+describe('parseAnswer', () => {
+  it('asks for shorter lists when the answer was cut off by the length limit', () => {
+    const answer = parseAnswer('{"amounts":[{"value":1,"currency":"PLN"},{"val', valuesSchema);
+    expect(answer).toEqual({ ok: false, errors: [expect.stringContaining('shorter')] });
   });
 });

@@ -13,7 +13,7 @@ import { normalizeCurrency, parseAmount } from '../text/numbers.ts';
 import { DOCUMENT_TYPES, languageSchema } from './result.ts';
 
 /**
- * The JSON object we ask the model for: tolerant about form, strict about content.
+ * The JSON objects we ask the model for: tolerant about form, strict about content.
  * Small slips ("zł" instead of "PLN", a number given as text) are repaired here.
  * A missing field or a wrong number of sentences fails validation and triggers the single retry.
  */
@@ -49,7 +49,8 @@ function listOf<Item extends z.ZodType>(item: Item, max: number) {
     );
 }
 
-export const aiResponseSchema = z.object({
+/** The answer about the whole document. */
+export const descriptionSchema = z.object({
   language: z
     .string()
     .transform((code) => code.trim().toLowerCase().split('-')[0]) // "pl-PL" -> "pl"
@@ -70,23 +71,18 @@ export const aiResponseSchema = z.object({
   keyPoints: listOf(text, KEY_POINTS.max).pipe(z.array(text).min(KEY_POINTS.min)),
   organizations: listOf(text, MAX_ENTITIES),
   people: listOf(text, MAX_ENTITIES),
+  keywords: listOf(text, MAX_KEYWORDS),
+});
+
+/** The answer about one part of the text. */
+export const valuesSchema = z.object({
   amounts: listOf(amount, MAX_AMOUNTS),
   dates: listOf(datedEvent, MAX_DATES),
-  keywords: listOf(text, MAX_KEYWORDS),
   suspiciousInstructions: listOf(text, MAX_SUSPICIOUS_INSTRUCTIONS).default([]),
 });
 
-export type AiResponse = z.infer<typeof aiResponseSchema>;
+export type Description = z.infer<typeof descriptionSchema>;
+export type Values = z.infer<typeof valuesSchema>;
 
-/** A long document is read in parts. The last call sees only their summaries and returns this. */
-export const overviewSchema = aiResponseSchema.pick({
-  language: true,
-  type: true,
-  title: true,
-  date: true,
-  summarySentences: true,
-  keyPoints: true,
-  keywords: true,
-});
-
-export type Overview = z.infer<typeof overviewSchema>;
+/** Both answers together. */
+export type AiResponse = Description & Values;

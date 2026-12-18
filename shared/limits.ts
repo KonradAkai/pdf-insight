@@ -6,19 +6,24 @@ export const MAX_FILE_BYTES = 10 * 1024 * 1024;
 export const SUMMARY_SENTENCES = { min: 3, max: 5 } as const;
 export const KEY_POINTS = { min: 3, max: 7 } as const;
 
-/** List limits keep the model's answer short: fewer output tokens means a faster, cheaper analysis. */
-export const MAX_AMOUNTS = 25;
-export const MAX_DATES = 20;
+/**
+ * Limits of one answer of the model. The longer the answer, the longer the user waits.
+ * Amounts and dates are limited in every part of the text, the other lists in the whole document.
+ */
+export const MAX_AMOUNTS = 20;
+export const MAX_DATES = 10;
 export const MAX_KEYWORDS = 10;
 export const MAX_ENTITIES = 30;
 export const MAX_SUSPICIOUS_INSTRUCTIONS = 10;
 
-/** Long documents are split on page boundaries, so a single page may never exceed one chunk. */
-export const SINGLE_CALL_MAX_CHARS = 60_000;
-export const CHUNK_CHARS = 30_000;
-export const MAX_CHUNKS = 4;
-export const MAX_TEXT_CHARS = CHUNK_CHARS * MAX_CHUNKS;
-export const MAX_PAGE_CHARS = CHUNK_CHARS;
+/**
+ * Amounts and dates are read from parts of the text at the same time. With the question about
+ * the whole document it makes 6 calls: a Worker cannot keep more connections open.
+ */
+export const PART_CHARS = 6_000;
+export const MAX_PARTS = 5;
+export const MAX_TEXT_CHARS = 120_000;
+export const MAX_PAGE_CHARS = 30_000;
 
 /** Scans are read with AI, a few pages at most. The text layer leaves room for their text. */
 export const MAX_OCR_PAGES = 3;

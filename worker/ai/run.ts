@@ -5,12 +5,19 @@ import { getModel } from './models.ts';
 import { parseAnswer } from './parse.ts';
 import { repairMessages, type ChatMessage } from './prompt.ts';
 
-const AI_TIMEOUT_MS = 25_000;
+/** What all calls made for one request have in common. The signal is their time limit. */
+export interface CallOptions {
+  env: Env;
+  model: string;
+  signal: AbortSignal;
+}
 
+/** The daily free limit is counted in neurons, so every result says how many it used. */
 export interface AiUsage {
   calls: number;
   inputTokens: number;
   outputTokens: number;
+  neurons: number;
 }
 
 export function addUsage(first: AiUsage, second: AiUsage): AiUsage {
@@ -18,6 +25,7 @@ export function addUsage(first: AiUsage, second: AiUsage): AiUsage {
     calls: first.calls + second.calls,
     inputTokens: first.inputTokens + second.inputTokens,
     outputTokens: first.outputTokens + second.outputTokens,
+    neurons: first.neurons + second.neurons,
   };
 }
 
@@ -28,13 +36,12 @@ export interface ModelAnswer<Answer> {
 
 /** Asks the model, validates the answer and, when it is invalid, asks exactly once more. */
 export async function askModel<Answer>(
-  env: Env,
-  model: string,
+  options: CallOptions,
   messages: ChatMessage[],
   schema: z.ZodType<Answer>,
 ): Promise<ModelAnswer<Answer>> {
   const ask = (messages: ChatMessage[]) =>
-    callModel(env, model, { messages, ...getModel(model).jsonParams });
+    callModel(options, { messages, ...getModel(options.model).jsonParams });
 
   const first = await ask(messages);
   const answer = parseAnswer(first.text, schema);
@@ -51,22 +58,22 @@ export async function askModel<Answer>(
 const rawAnswerSchema = z.object({
   choices: z.array(z.object({ message: z.object({ content: z.string().nullable() }) })).optional(),
   response: z.unknown().optional(),
-  usage: z.object({ prompt_tokens: z.number(), completion_tokens: z.number() }),
+  usage: z.object({
+    prompt_tokens: z.number(),
+    completion_tokens: z.number(),
+    neurons: z.number().default(0),
+  }),
 });
 
-/** One call of the model, with a time limit. Every failure becomes an ApiError. */
+/** One call of the model. Every failure becomes an ApiError. */
 export async function callModel(
-  env: Env,
-  model: string,
+  { env, model, signal }: CallOptions,
   inputs: Record<string, unknown>,
 ): Promise<{ text: string; usage: AiUsage }> {
-  const params = { temperature: 0.1, ...getModel(model).params, ...inputs };
+  const params = { temperature: 0, ...getModel(model).params, ...inputs };
   let raw: unknown;
   try {
-    raw = await env.AI.run(model, params, {
-      signal: AbortSignal.timeout(AI_TIMEOUT_MS),
-      rejectIfBusy: true,
-    });
+    raw = await env.AI.run(model, params, { signal });
   } catch (error) {
     throw toApiError(error);
   }
@@ -79,6 +86,7 @@ export async function callModel(
       calls: 1,
       inputTokens: usage.prompt_tokens,
       outputTokens: usage.completion_tokens,
+      neurons: usage.neurons,
     },
   };
 }

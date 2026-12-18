@@ -20,7 +20,6 @@ import { splitPages } from '../shared/text/chunk.ts';
 import { normalizeText, removeRepeatedLines } from '../shared/text/normalize.ts';
 import { describeDocument } from './ai/describe.ts';
 import { MOCK_ANSWER } from './ai/mock.ts';
-import { neuronsUsed } from './ai/models.ts';
 import type { Env } from './env.ts';
 
 /**
@@ -41,8 +40,8 @@ export async function analyze(
   const pdfTitle = cutInstructions(request.pdfTitle ?? '').text || null;
 
   const { data, usage } = mock
-    ? { data: MOCK_ANSWER, usage: { calls: 0, inputTokens: 0, outputTokens: 0 } }
-    : await describeDocument(env, model, { ...request, pdfTitle }, parts);
+    ? { data: MOCK_ANSWER, usage: { calls: 0, inputTokens: 0, outputTokens: 0, neurons: 0 } }
+    : await describeDocument(env, model, { ...request, pdfTitle, pages }, parts);
 
   // The mock answer describes another document, so it cannot be checked against this one.
   const text = pages.map((page) => page.text).join('\n');
@@ -85,10 +84,7 @@ export async function analyze(
       chunks: parts.length,
       ocrPages,
       truncated: request.truncated,
-      usage: {
-        ...usage,
-        neurons: mock ? 0 : neuronsUsed(model, usage.inputTokens, usage.outputTokens),
-      },
+      usage: { ...usage, neurons: Math.round(usage.neurons * 10) / 10 },
     },
   } satisfies AnalysisResult);
 }

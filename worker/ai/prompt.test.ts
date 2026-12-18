@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { AnalyzeRequest } from '../../shared/schema/api.ts';
-import { aiResponseSchema } from '../../shared/schema/ai.ts';
-import { aiAnswer } from '../testing.ts';
-import { buildMessages, overviewMessages } from './prompt.ts';
+import { buildMessages } from './prompt.ts';
 
 const request: AnalyzeRequest = {
   fileName: 'umowa.pdf',
@@ -16,9 +14,9 @@ const request: AnalyzeRequest = {
   pagesWithoutText: [3],
 };
 
-describe('buildMessages', () => {
+describe.each(['description', 'values'] as const)('the question about %s', (question) => {
   it('keeps the document out of the system prompt', () => {
-    const [system, user] = buildMessages(request, { nonce: 'n0nce' });
+    const [system, user] = buildMessages(question, request);
     expect(system?.role).toBe('system');
     expect(system?.content).not.toContain('Pierwsza strona');
     expect(system?.content).not.toContain('Umowa najmu');
@@ -28,7 +26,7 @@ describe('buildMessages', () => {
   });
 
   it('puts every page between the markers of this request, with its number', () => {
-    const [system, user] = buildMessages(request, { nonce: 'n0nce' });
+    const [system, user] = buildMessages(question, request, { nonce: 'n0nce' });
     expect(system?.content).toContain('<document-n0nce>');
     const body = user?.content.split('<document-n0nce>')[1]?.split('</document-n0nce>')[0];
     expect(body).toContain('<<page 1>>\nPierwsza strona');
@@ -36,20 +34,23 @@ describe('buildMessages', () => {
     expect(body).toContain('Pages without text: 3');
   });
 
-  it('uses a different marker for every request, so the document cannot close it', () => {
-    const first = buildMessages(request)[1]?.content;
-    const second = buildMessages(request)[1]?.content;
+  it('uses a different marker every time, so the document cannot close it', () => {
+    const first = buildMessages(question, request)[1]?.content;
+    const second = buildMessages(question, request)[1]?.content;
     expect(first).not.toBe(second);
   });
 });
 
-describe('overviewMessages', () => {
-  it('passes the partial summaries as data of an untrusted file', () => {
-    const part = aiResponseSchema.parse(aiAnswer());
-    const [system, user] = overviewMessages([part, part], 'n0nce');
-    expect(system?.content).not.toContain('Zdanie pierwsze.');
-    const body = user?.content.split('<parts-n0nce>')[1]?.split('</parts-n0nce>')[0];
-    expect(body).toContain('Zdanie pierwsze.');
-    expect(body).toContain('"part":2');
+describe('a question about a part', () => {
+  it('says which part it is', () => {
+    const part = { number: 2, count: 3 };
+    const [, user] = buildMessages('values', request, { part });
+    expect(user?.content).toContain('part 2 of 3');
+  });
+
+  it('does not mention parts when the document has only one', () => {
+    const part = { number: 1, count: 1 };
+    const [, user] = buildMessages('values', request, { part });
+    expect(user?.content).not.toContain('part 1');
   });
 });

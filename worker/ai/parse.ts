@@ -1,6 +1,8 @@
 import type { z } from 'zod';
 
 const MAX_REPORTED_ERRORS = 10;
+const NOT_JSON =
+  'The answer is not a complete JSON object. If it was too long, make the lists shorter.';
 
 type ParsedAnswer<Answer> = { ok: true; data: Answer } | { ok: false; errors: string[] };
 
@@ -10,8 +12,7 @@ export function parseAnswer<Answer>(
   schema: z.ZodType<Answer>,
 ): ParsedAnswer<Answer> {
   const json = extractJson(answer);
-  if (json === undefined)
-    return { ok: false, errors: ['The answer is not a complete JSON object'] };
+  if (json === undefined) return { ok: false, errors: [NOT_JSON] };
 
   const parsed = schema.safeParse(json);
   if (parsed.success) return { ok: true, data: parsed.data };
