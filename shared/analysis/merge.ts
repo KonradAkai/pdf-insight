@@ -1,4 +1,16 @@
-import type { AiResponse } from '../schema/ai.ts';
+import type { AiResponse, Overview } from '../schema/ai.ts';
+
+/** One answer from the answers about all parts: the texts from the overview, the lists joined. */
+export function mergeParts(parts: AiResponse[], overview: Overview): AiResponse {
+  return {
+    ...overview,
+    organizations: parts.flatMap(({ organizations }) => organizations),
+    people: parts.flatMap(({ people }) => people),
+    amounts: parts.flatMap(({ amounts }) => amounts),
+    dates: parts.flatMap(({ dates }) => dates),
+    suspiciousInstructions: parts.flatMap(({ suspiciousInstructions }) => suspiciousInstructions),
+  };
+}
 
 /** Lists every person, organization, amount and date once. The first mention wins. */
 export function removeDuplicates(answer: AiResponse): AiResponse {

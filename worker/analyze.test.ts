@@ -156,6 +156,76 @@ describe('repeated items', () => {
   });
 });
 
+describe('a long document', () => {
+  // Three pages of 25 thousand characters: too much for one call.
+  const filler = 'Dalsza treść umowy. '.repeat(1250);
+  const pages = [
+    { page: 1, text: `Umowa najmu zawarta 4 maja 2026 r. ${filler}`, source: 'text' },
+    { page: 2, text: `Czynsz wynosi 4 500,00 zł miesięcznie. ${filler}`, source: 'text' },
+    { page: 3, text: `Kaucja wynosi 9 000,00 zł. ${filler}`, source: 'text' },
+  ];
+  const body = analyzeBody({ pageCount: 3, pages });
+
+  const partAnswers = [
+    { ...aiAnswer(), summarySentences: ['Część 1.', 'O stronach.', 'O przedmiocie.'] },
+    { ...aiAnswer(), title: null, date: null, people: ['JAN TESTOWY', 'Anna Lis'] },
+    {
+      ...aiAnswer(),
+      type: 'inne',
+      amounts: [
+        { value: 9000, currency: 'PLN', context: 'kaucja' },
+        { value: 4500, currency: 'PLN', context: 'podstawa kaucji' },
+        { value: 777, currency: 'PLN', context: 'kwota zmyślona' },
+      ],
+    },
+  ];
+  const overview = {
+    language: 'pl',
+    type: 'umowa',
+    title: 'Umowa najmu biura',
+    date: '2026-05-04',
+    summarySentences: ['Całość 1.', 'Całość 2.', 'Całość 3.'],
+    keyPoints: ['Punkt A', 'Punkt B', 'Punkt C'],
+    keywords: ['najem', 'biuro', 'kaucja'],
+  };
+  const answers = [...partAnswers, overview].map((answer) => chatCompletion(answer));
+
+  it('is read part by part, and the last call joins the summaries', async () => {
+    const ai = fakeAi(...answers);
+    const output = await result(await send({ AI: ai.binding }, body));
+    const prompts = ai.calls.map(({ inputs }) => JSON.stringify(inputs.messages));
+
+    expect(prompts).toHaveLength(4);
+    expect(prompts[1]).toContain('Czynsz wynosi 4 500,00 zł');
+    expect(prompts[1]).not.toContain('Kaucja wynosi');
+    expect(prompts[1]).toContain('part 2 of 3');
+    expect(prompts[3]).toContain('O przedmiocie.');
+    expect(prompts[3]).not.toContain('Dalsza treść umowy'); // only the summaries, not the text
+
+    expect(output.document).toMatchObject({ title: 'Umowa najmu biura', type: 'umowa', pages: 3 });
+    expect(output.summary).toBe('Całość 1. Całość 2. Całość 3.');
+    expect(output.keyPoints).toEqual(['Punkt A', 'Punkt B', 'Punkt C']);
+    expect(output.keywords).toEqual(['najem', 'biuro', 'kaucja']);
+    expect(output.meta).toMatchObject({ chunks: 3, usage: { calls: 4, inputTokens: 400 } });
+  });
+
+  it('has the lists joined by code: every item once, checked against the whole text', async () => {
+    const output = await result(await send({ AI: fakeAi(...answers).binding }, body));
+    expect(output.entities.people).toEqual(['Jan Testowy', 'Anna Lis']);
+    expect(output.amounts).toEqual([
+      { value: 4500, currency: 'PLN', context: 'czynsz' },
+      { value: 9000, currency: 'PLN', context: 'kaucja' },
+    ]);
+    expect(output.warnings.map(({ code }) => code)).toEqual(['UNGROUNDED_REMOVED']);
+  });
+
+  it('gives an error instead of a partial result when one part fails', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const ai = fakeAi(answers[0], new Error('3040: Capacity temporarily exceeded'), answers[2]);
+    expect(await errorCode(await send({ AI: ai.binding }, body))).toBe('AI_BUSY');
+  });
+});
+
 describe('an invalid answer of the model', () => {
   it('is repaired with one more question that lists the errors', async () => {
     const invalid = { ...aiAnswer(), summarySentences: ['Jedno zdanie.'] };

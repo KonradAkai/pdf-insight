@@ -15,11 +15,11 @@ import {
   type AnalysisResult,
   type Warning,
 } from '../shared/schema/result.ts';
+import { splitPages } from '../shared/text/chunk.ts';
 import { normalizeText, removeRepeatedLines } from '../shared/text/normalize.ts';
+import { describeDocument } from './ai/describe.ts';
 import { MOCK_ANSWER } from './ai/mock.ts';
 import { neuronsUsed } from './ai/models.ts';
-import { buildMessages } from './ai/prompt.ts';
-import { askModel } from './ai/run.ts';
 import type { Env } from './env.ts';
 
 /**
@@ -35,10 +35,11 @@ export async function analyze(
   const startedAt = Date.now();
   const mock = env.AI_MODE === 'mock';
   const { pages, instructions } = cleanPages(request.pages);
+  const parts = splitPages(pages);
 
   const { data, usage } = mock
     ? { data: MOCK_ANSWER, usage: { calls: 0, inputTokens: 0, outputTokens: 0 } }
-    : await askModel(env, model, buildMessages({ ...request, pages }));
+    : await describeDocument(env, model, request, parts);
 
   // The mock answer describes another document, so it cannot be checked against this one.
   const text = pages.map((page) => page.text).join('\n');
@@ -76,7 +77,7 @@ export async function analyze(
       model: mock ? 'mock' : model,
       analyzedAt: new Date().toISOString(),
       durationMs: Date.now() - startedAt,
-      chunks: 1,
+      chunks: parts.length,
       ocrPages: request.pages.filter(({ source }) => source === 'ocr').map(({ page }) => page),
       truncated: request.truncated,
       usage: {

@@ -1,16 +1,19 @@
-import { aiResponseSchema, type AiResponse } from '../../shared/schema/ai.ts';
+import type { z } from 'zod';
 
 const MAX_REPORTED_ERRORS = 10;
 
-type ParsedAnswer = { ok: true; data: AiResponse } | { ok: false; errors: string[] };
+type ParsedAnswer<Answer> = { ok: true; data: Answer } | { ok: false; errors: string[] };
 
 /** Validates the answer of the model. The errors are written so that the model can fix them. */
-export function parseAnswer(answer: string): ParsedAnswer {
+export function parseAnswer<Answer>(
+  answer: string,
+  schema: z.ZodType<Answer>,
+): ParsedAnswer<Answer> {
   const json = extractJson(answer);
   if (json === undefined)
     return { ok: false, errors: ['The answer is not a complete JSON object'] };
 
-  const parsed = aiResponseSchema.safeParse(json);
+  const parsed = schema.safeParse(json);
   if (parsed.success) return { ok: true, data: parsed.data };
   const errors = parsed.error.issues
     .slice(0, MAX_REPORTED_ERRORS)

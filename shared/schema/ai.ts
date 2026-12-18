@@ -77,3 +77,16 @@ export const aiResponseSchema = z.object({
 });
 
 export type AiResponse = z.infer<typeof aiResponseSchema>;
+
+/** A long document is read in parts. The last call sees only their summaries and returns this. */
+export const overviewSchema = aiResponseSchema.pick({
+  language: true,
+  type: true,
+  title: true,
+  date: true,
+  summarySentences: true,
+  keyPoints: true,
+  keywords: true,
+});
+
+export type Overview = z.infer<typeof overviewSchema>;

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { AnalyzeRequest } from '../../shared/schema/api.ts';
-import { buildMessages } from './prompt.ts';
+import { aiResponseSchema } from '../../shared/schema/ai.ts';
+import { aiAnswer } from '../testing.ts';
+import { buildMessages, overviewMessages } from './prompt.ts';
 
 const request: AnalyzeRequest = {
   fileName: 'umowa.pdf',
@@ -16,7 +18,7 @@ const request: AnalyzeRequest = {
 
 describe('buildMessages', () => {
   it('keeps the document out of the system prompt', () => {
-    const [system, user] = buildMessages(request, 'n0nce');
+    const [system, user] = buildMessages(request, { nonce: 'n0nce' });
     expect(system?.role).toBe('system');
     expect(system?.content).not.toContain('Pierwsza strona');
     expect(system?.content).not.toContain('umowa.pdf');
@@ -25,7 +27,7 @@ describe('buildMessages', () => {
   });
 
   it('puts every page between the markers of this request, with its number', () => {
-    const [system, user] = buildMessages(request, 'n0nce');
+    const [system, user] = buildMessages(request, { nonce: 'n0nce' });
     expect(system?.content).toContain('<document-n0nce>');
     const body = user?.content.split('<document-n0nce>')[1]?.split('</document-n0nce>')[0];
     expect(body).toContain('<<page 1>>\nPierwsza strona');
@@ -37,5 +39,16 @@ describe('buildMessages', () => {
     const first = buildMessages(request)[1]?.content;
     const second = buildMessages(request)[1]?.content;
     expect(first).not.toBe(second);
+  });
+});
+
+describe('overviewMessages', () => {
+  it('passes the partial summaries as data of an untrusted file', () => {
+    const part = aiResponseSchema.parse(aiAnswer());
+    const [system, user] = overviewMessages([part, part], 'n0nce');
+    expect(system?.content).not.toContain('Zdanie pierwsze.');
+    const body = user?.content.split('<parts-n0nce>')[1]?.split('</parts-n0nce>')[0];
+    expect(body).toContain('Zdanie pierwsze.');
+    expect(body).toContain('"part":2');
   });
 });

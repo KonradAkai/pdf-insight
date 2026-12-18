@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import type { AiResponse } from '../../shared/schema/ai.ts';
 import type { Env } from '../env.ts';
 import { ApiError } from '../errors.ts';
 import { getModel } from './models.ts';
@@ -22,19 +21,25 @@ export function addUsage(first: AiUsage, second: AiUsage): AiUsage {
   };
 }
 
+export interface ModelAnswer<Answer> {
+  data: Answer;
+  usage: AiUsage;
+}
+
 /** Asks the model, validates the answer and, when it is invalid, asks exactly once more. */
-export async function askModel(
+export async function askModel<Answer>(
   env: Env,
   model: string,
   messages: ChatMessage[],
-): Promise<{ data: AiResponse; usage: AiUsage }> {
+  schema: z.ZodType<Answer>,
+): Promise<ModelAnswer<Answer>> {
   const first = await callModel(env, model, messages);
-  const answer = parseAnswer(first.text);
+  const answer = parseAnswer(first.text, schema);
   if (answer.ok) return { data: answer.data, usage: first.usage };
 
   const repair = repairMessages(first.text, answer.errors);
   const second = await callModel(env, model, [...messages, ...repair]);
-  const repaired = parseAnswer(second.text);
+  const repaired = parseAnswer(second.text, schema);
   if (!repaired.ok) throw new ApiError('AI_INVALID_OUTPUT');
   return { data: repaired.data, usage: addUsage(first.usage, second.usage) };
 }
