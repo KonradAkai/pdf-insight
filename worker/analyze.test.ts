@@ -89,6 +89,13 @@ describe('POST /api/analyze', () => {
     });
   });
 
+  it('works without the cost, if Workers AI ever stops sending it', async () => {
+    const answers = aiAnswers().map((answer) => ({ ...(answer as object), usage: undefined }));
+    const body = await result(await send({ AI: fakeAi(...answers).binding }));
+    expect(body.amounts).toHaveLength(1);
+    expect(body.meta.usage).toEqual({ calls: 2, inputTokens: 0, outputTokens: 0, neurons: 0 });
+  });
+
   it('warns about pages without text and about truncated text', async () => {
     const body = await result(
       await send(

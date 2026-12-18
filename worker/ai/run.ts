@@ -58,14 +58,16 @@ export async function askModel<Answer>(
 const rawAnswerSchema = z.object({
   choices: z.array(z.object({ message: z.object({ content: z.string().nullable() }) })).optional(),
   response: z.unknown().optional(),
-  usage: z.object({
-    prompt_tokens: z.number(),
-    completion_tokens: z.number(),
-    neurons: z.number().default(0),
-  }),
+  usage: z
+    .object({
+      prompt_tokens: z.number(),
+      completion_tokens: z.number(),
+      neurons: z.number(),
+    })
+    .catch({ prompt_tokens: 0, completion_tokens: 0, neurons: 0 }), // the result matters more
 });
 
-/** One call of the model. Every failure becomes an ApiError. */
+/** One call of the model. An error of Workers AI becomes an ApiError. */
 export async function callModel(
   { env, model, signal }: CallOptions,
   inputs: Record<string, unknown>,
