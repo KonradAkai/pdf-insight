@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_PAGE_CHARS, MAX_TEXT_LAYER_CHARS } from '../../../shared/limits.ts';
+import { MAX_PAGE_CHARS, MAX_READ_PAGES, MAX_TEXT_LAYER_CHARS } from '../../../shared/limits.ts';
 import { extractText, type PdfSource } from './extract.ts';
 
 /** A stand-in for a pdf.js document: one list of lines per page. */
@@ -55,6 +55,13 @@ describe('extractText', () => {
     expect(result.truncated).toBe(true);
     expect(result.pageCount).toBe(6);
     expect(result.pagesWithoutText).toEqual([]); // page 6 was not read, so we claim nothing about it
+  });
+
+  it('stops at the limit of pages, even when they have no text', async () => {
+    const scans = Array.from({ length: MAX_READ_PAGES }, () => []);
+    const result = await extractText(fakePdf([[PARAGRAPH], ...scans]));
+    expect(result.pagesWithoutText).toHaveLength(MAX_READ_PAGES - 1);
+    expect(result.truncated).toBe(true);
   });
 
   it('cuts a single page that is longer than one part of the analysis', async () => {

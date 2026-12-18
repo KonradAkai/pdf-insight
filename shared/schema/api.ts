@@ -3,6 +3,7 @@ import {
   MAX_FILE_NAME_CHARS,
   MAX_PAGE_CHARS,
   MAX_PDF_TITLE_CHARS,
+  MAX_READ_PAGES,
   MAX_TEXT_CHARS,
 } from '../limits.ts';
 
@@ -22,23 +23,18 @@ export const analyzeRequestSchema = z
     pageCount: pageNumber,
     pdfTitle: z.string().max(MAX_PDF_TITLE_CHARS).nullable(),
     truncated: z.boolean(),
-    pages: z.array(pageTextSchema),
-    pagesWithoutText: z.array(pageNumber),
+    pages: z.array(pageTextSchema).max(MAX_READ_PAGES),
+    pagesWithoutText: z.array(pageNumber).max(MAX_READ_PAGES),
   })
   .refine(({ pages }) => pages.some(({ text }) => text.trim() !== ''), 'No text to analyze')
   .refine(
     ({ pages }) => pages.reduce((sum, { text }) => sum + text.length, 0) <= MAX_TEXT_CHARS,
     'Too much text',
   )
-  .refine(
-    ({ pages }) => new Set(pages.map(({ page }) => page)).size === pages.length,
-    'Duplicate pages',
-  )
-  .refine(
-    ({ pageCount, pages, pagesWithoutText }) =>
-      [...pages.map(({ page }) => page), ...pagesWithoutText].every((page) => page <= pageCount),
-    'Page number outside the document',
-  );
+  .refine(({ pageCount, pages, pagesWithoutText }) => {
+    const numbers = [...pages.map(({ page }) => page), ...pagesWithoutText];
+    return new Set(numbers).size === numbers.length && numbers.every((page) => page <= pageCount);
+  }, 'Page numbers must be unique and inside the document');
 
 /** One scanned page. Only an embedded image is allowed, so the model never opens an address. */
 export const ocrRequestSchema = z.object({

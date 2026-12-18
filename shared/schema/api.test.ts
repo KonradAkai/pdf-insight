@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_PAGE_CHARS, MAX_TEXT_CHARS } from '../limits.ts';
+import { MAX_PAGE_CHARS, MAX_READ_PAGES, MAX_TEXT_CHARS } from '../limits.ts';
 import { analyzeRequestSchema, errorResponseSchema } from './api.ts';
 
 function request(overrides: Record<string, unknown> = {}): Record<string, unknown> {
@@ -36,6 +36,8 @@ describe('analyzeRequestSchema', () => {
     ['an unknown text source', { pages: [{ page: 1, text: 'a', source: 'clipboard' }] }],
     ['a page outside the document', { pages: [{ page: 4, text: 'a', source: 'text' }] }],
     ['a text-less page outside the document', { pagesWithoutText: [4] }],
+    ['a text-less page listed twice', { pagesWithoutText: [3, 3] }],
+    ['a page listed both with text and without it', { pagesWithoutText: [2] }],
     [
       'the same page twice',
       {
@@ -59,6 +61,15 @@ describe('analyzeRequestSchema', () => {
     const count = Math.floor(MAX_TEXT_CHARS / MAX_PAGE_CHARS) + 1;
     const pages = Array.from({ length: count }, (_, i) => ({ page: i + 1, text, source: 'text' }));
     expect(accepts(request({ pageCount: count, pages, pagesWithoutText: [] }))).toBe(false);
+  });
+
+  it('rejects lists of pages longer than the browser ever sends', () => {
+    const first = { page: 1, text: 'a', source: 'text' };
+    const others = Array.from({ length: MAX_READ_PAGES + 1 }, (_, index) => index + 2);
+    const withText = [first, ...others.map((page) => ({ ...first, page }))];
+    const pageCount = others.length + 1;
+    expect(accepts(request({ pageCount, pages: withText, pagesWithoutText: [] }))).toBe(false);
+    expect(accepts(request({ pageCount, pages: [first], pagesWithoutText: others }))).toBe(false);
   });
 
   it('rejects a prompt sent by the client, because the prompt is built by the server', () => {

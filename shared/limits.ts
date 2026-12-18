@@ -25,6 +25,9 @@ export const MAX_PARTS = 5;
 export const MAX_TEXT_CHARS = 120_000;
 export const MAX_PAGE_CHARS = 30_000;
 
+/** Normal text reaches MAX_TEXT_CHARS much earlier. This stops on files with thousands of scans. */
+export const MAX_READ_PAGES = 500;
+
 /** Scans are read with AI, a few pages at most. The text layer leaves room for their text. */
 export const MAX_OCR_PAGES = 3;
 export const MAX_OCR_PAGE_CHARS = 5000;

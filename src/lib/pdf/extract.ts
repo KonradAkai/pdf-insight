@@ -1,6 +1,7 @@
 import {
   MAX_PAGE_CHARS,
   MAX_PDF_TITLE_CHARS,
+  MAX_READ_PAGES,
   MAX_TEXT_LAYER_CHARS,
   MIN_PAGE_CHARS,
 } from '../../../shared/limits.ts';
@@ -23,7 +24,7 @@ export interface ExtractedText {
   truncated: boolean;
 }
 
-/** Reads the text layer page by page, up to the limit of one analysis. */
+/** Reads the text layer page by page, up to the limits of one analysis. */
 export async function extractText(pdf: PdfSource): Promise<ExtractedText> {
   const pages: PageText[] = [];
   const pagesWithoutText: number[] = [];
@@ -31,7 +32,7 @@ export async function extractText(pdf: PdfSource): Promise<ExtractedText> {
   let truncated = false;
 
   for (let page = 1; page <= pdf.numPages; page++) {
-    if (remainingChars === 0) {
+    if (remainingChars === 0 || page > MAX_READ_PAGES) {
       truncated = true;
       break;
     }
