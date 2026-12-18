@@ -7,6 +7,7 @@ import {
   formatPages,
   formatSeconds,
   formatTime,
+  keepNumbersWhole,
   languageName,
 } from '../lib/format.ts';
 import { Button } from './Button.tsx';
@@ -63,35 +64,18 @@ export function ResultScreen({ result, durationMs, onReset }: Props) {
       <div className={styles.columns}>
         <div className={styles.column}>
           <Section title="Podsumowanie">
-            <p className={styles.summary}>{result.summary}</p>
+            <p className={styles.summary}>{keepNumbersWhole(result.summary)}</p>
           </Section>
           <Section title="Najważniejsze punkty">
             <ul className={styles.points}>
               {result.keyPoints.map((point) => (
-                <li key={point}>{point}</li>
+                <li key={point}>{keepNumbersWhole(point)}</li>
               ))}
             </ul>
-          </Section>
-          <Section title="Kwoty" isEmpty={result.amounts.length === 0}>
-            <ValueTable
-              kind="amount"
-              headers={['Kwota', 'Czego dotyczy']}
-              rows={result.amounts.map(({ value, currency, context }) => ({
-                value: formatAmount(value, currency),
-                context,
-              }))}
-            />
           </Section>
         </div>
 
         <div className={styles.column}>
-          <Section title="Daty" isEmpty={result.dates.length === 0}>
-            <ValueTable
-              kind="date"
-              headers={['Data', 'Wydarzenie']}
-              rows={result.dates.map(({ date, context }) => ({ value: formatDate(date), context }))}
-            />
-          </Section>
           <Section title="Organizacje" isEmpty={entities.organizations.length === 0}>
             <Names names={entities.organizations} />
           </Section>
@@ -108,6 +92,27 @@ export function ResultScreen({ result, durationMs, onReset }: Props) {
             </ul>
           </Section>
         </div>
+      </div>
+
+      {/* The tables may have dozens of rows, so they come after everything that is short. */}
+      <div className={styles.columns}>
+        <Section title="Daty" isEmpty={result.dates.length === 0}>
+          <ValueTable
+            kind="date"
+            headers={['Data', 'Wydarzenie']}
+            rows={result.dates.map(({ date, context }) => ({ value: formatDate(date), context }))}
+          />
+        </Section>
+        <Section title="Kwoty" isEmpty={result.amounts.length === 0}>
+          <ValueTable
+            kind="amount"
+            headers={['Kwota', 'Czego dotyczy']}
+            rows={result.amounts.map(({ value, currency, context }) => ({
+              value: formatAmount(value, currency),
+              context,
+            }))}
+          />
+        </Section>
       </div>
 
       <JsonPreview result={result} />

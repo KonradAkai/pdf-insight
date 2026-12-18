@@ -27,6 +27,11 @@ export function formatSeconds(milliseconds: number): string {
   return `${seconds.format(milliseconds / 1000)} s`;
 }
 
+/** A number stays in one line with the word after it, so "12 300,00 zł" never reads as "12". */
+export function keepNumbersWhole(text: string): string {
+  return text.replace(/(\d) /g, '$1\u00a0'); // a non-breaking space
+}
+
 const PAGE_FORMS: Partial<Record<Intl.LDMLPluralRule, string>> = { one: 'strona', few: 'strony' };
 
 export function formatPages(count: number): string {

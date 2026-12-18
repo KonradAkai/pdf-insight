@@ -17,6 +17,11 @@
   vertical-align: top;
 }
 
+/* The model starts some descriptions with a small letter and some with a capital one. */
+.table td:last-child::first-letter {
+  text-transform: uppercase;
+}
+
 .value {
   width: 1%;
   padding-right: 1.4rem !important;

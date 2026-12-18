@@ -5,6 +5,7 @@ import {
   formatPages,
   formatSeconds,
   formatTime,
+  keepNumbersWhole,
   languageName,
 } from './format.ts';
 
@@ -42,6 +43,14 @@ describe('Polish formatting', () => {
     [112, '112 stron'],
   ])('declines the word for %d pages', (count, expected) => {
     expect(formatPages(count)).toBe(expected);
+  });
+
+  it.each([
+    ['czynsz 12 300,00 zł netto', 'czynsz 12\u00a0300,00\u00a0zł netto'],
+    ['od 1 kwietnia 2026 r. do maja', 'od 1\u00a0kwietnia 2026\u00a0r. do maja'],
+    ['bez liczb', 'bez liczb'],
+  ])('keeps the numbers of "%s" from breaking between lines', (text, expected) => {
+    expect(keepNumbersWhole(text)).toBe(expected);
   });
 
   it('names the language', () => {
