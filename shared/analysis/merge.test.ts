@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Description, Values } from '../schema/ai.ts';
-import { mergeAnswers, removeDuplicates } from './merge.ts';
+import { mergeAnswers } from './merge.ts';
 
 const description: Description = {
   language: 'pl',
@@ -45,26 +45,39 @@ describe('mergeAnswers', () => {
     ]);
     expect(merged.dates).toEqual([viewing, signing, handover]);
   });
-});
 
-describe('removeDuplicates', () => {
-  it('keeps the first mention, also when the dates were put in order', () => {
+  it('lists a name once, also when the letters differ in size', () => {
+    expect(mergeAnswers(description, []).organizations).toEqual(['Alfa sp. z o.o.']);
+  });
+
+  it('keeps two facts with the same amount or on the same day', () => {
+    const equalDeposit = { ...rent, context: 'kaucja' };
+    const payment = { ...handover, context: 'płatność kaucji' };
     const merged = mergeAnswers(description, [
-      part({ amounts: [rent], dates: [handover, signing] }),
+      part({ amounts: [rent, equalDeposit], dates: [handover, payment] }),
+    ]);
+    expect(merged.amounts).toEqual([rent, equalDeposit]);
+    expect(merged.dates).toEqual([handover, payment]);
+  });
+
+  it('keeps the same number in two currencies', () => {
+    const inEuro = { ...rent, currency: 'EUR' };
+    const merged = mergeAnswers(description, [
+      part({ amounts: [rent] }),
+      part({ amounts: [inEuro] }),
+    ]);
+    expect(merged.amounts).toEqual([rent, inEuro]);
+  });
+
+  it('leaves out a value repeated in the next part or word for word', () => {
+    const merged = mergeAnswers(description, [
+      part({ amounts: [rent, rent], dates: [handover, signing, signing] }),
       part({
         amounts: [{ ...rent, context: 'opłata' }, deposit],
         dates: [{ ...signing, context: 'data podpisania' }],
       }),
     ]);
-    const result = removeDuplicates(merged);
-    expect(result.amounts).toEqual([rent, deposit]);
-    expect(result.dates).toEqual([signing, handover]);
-    expect(result.organizations).toEqual(['Alfa sp. z o.o.']);
-  });
-
-  it('keeps the same number in two currencies', () => {
-    const inEuro = { value: 4500, currency: 'EUR', context: 'kaucja' };
-    const merged = mergeAnswers(description, [part({ amounts: [rent, inEuro] })]);
-    expect(removeDuplicates(merged).amounts).toEqual([rent, inEuro]);
+    expect(merged.amounts).toEqual([rent, deposit]);
+    expect(merged.dates).toEqual([signing, handover]);
   });
 });

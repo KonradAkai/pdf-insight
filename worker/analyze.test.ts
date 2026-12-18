@@ -186,13 +186,13 @@ describe('repeated items', () => {
     const answers = aiAnswers({
       people: ['Jan Testowy', 'JAN TESTOWY'],
       amounts: [
-        { value: 4500, currency: 'PLN', context: 'czynsz miesięczny' },
-        { value: 4500, currency: 'PLN', context: 'opłata' },
+        { value: 4500, currency: 'PLN', context: 'czynsz' },
+        { value: 4500, currency: 'PLN', context: 'czynsz' },
       ],
     });
     const body = await result(await send({ AI: fakeAi(...answers).binding }));
     expect(body.entities.people).toEqual(['Jan Testowy']);
-    expect(body.amounts).toEqual([{ value: 4500, currency: 'PLN', context: 'czynsz miesięczny' }]);
+    expect(body.amounts).toEqual([{ value: 4500, currency: 'PLN', context: 'czynsz' }]);
   });
 });
 

@@ -1,6 +1,5 @@
 import { keepGrounded } from '../shared/analysis/grounding.ts';
 import { cutInstructions } from '../shared/analysis/injection.ts';
-import { removeDuplicates } from '../shared/analysis/merge.ts';
 import {
   injectionWarning,
   noTextPagesWarning,
@@ -45,9 +44,7 @@ export async function analyze(
 
   // The mock answer describes another document, so it cannot be checked against this one.
   const text = pages.map((page) => page.text).join('\n');
-  const { answer, removed } = mock
-    ? { answer: data, removed: [] }
-    : keepGrounded(removeDuplicates(data), text);
+  const { answer, removed } = mock ? { answer: data, removed: [] } : keepGrounded(data, text);
   instructions.push(...findQuotes(answer.suspiciousInstructions, pages));
 
   const warnings: Warning[] = [];

@@ -23,7 +23,7 @@ export function ValueTable({ kind, headers, rows }: Props) {
       </thead>
       <tbody>
         {rows.map(({ value, context }) => (
-          <tr key={value}>
+          <tr key={`${value} ${context}`}>
             <td className={valueClass}>
               <Mark kind={kind}>{value}</Mark>
             </td>
