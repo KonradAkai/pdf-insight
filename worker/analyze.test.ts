@@ -286,6 +286,7 @@ describe('an invalid answer of the model', () => {
 describe('an error of Workers AI', () => {
   it.each([
     ['3036: You have used up your daily free allocation', 503, 'AI_QUOTA_EXHAUSTED'],
+    ['4006: you have used up your daily free allocation', 503, 'AI_QUOTA_EXHAUSTED'],
     ['3040: Capacity temporarily exceeded, please try again.', 503, 'AI_BUSY'],
     ['3007: Request timeout', 504, 'AI_TIMEOUT'],
     ['5028: model was deprecated', 500, 'INTERNAL'],

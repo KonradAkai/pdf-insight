@@ -91,13 +91,16 @@ export async function callModel(
   };
 }
 
-/** Error codes: https://developers.cloudflare.com/workers-ai/platform/errors/ */
+/**
+ * Error codes: https://developers.cloudflare.com/workers-ai/platform/errors/
+ * 4006 is not listed there, but other users got it instead of 3036 for the used up daily limit.
+ */
 function toApiError(cause: unknown): ApiError {
   const { name, message } = cause instanceof Error ? cause : new Error(String(cause));
   if (name === 'TimeoutError' || /\b3007\b/.test(message)) {
     return new ApiError('AI_TIMEOUT', { cause });
   }
-  if (/\b3036\b/.test(message)) return new ApiError('AI_QUOTA_EXHAUSTED', { cause });
+  if (/\b(?:3036|4006)\b/.test(message)) return new ApiError('AI_QUOTA_EXHAUSTED', { cause });
   if (/\b3040\b/.test(message)) return new ApiError('AI_BUSY', { cause });
   return new ApiError('INTERNAL', { cause });
 }
