@@ -54,7 +54,12 @@ describe('POST /api/analyze', () => {
     );
     expect(body.meta.model).toBe('@cf/google/gemma-4-26b-a4b-it');
     // 8000 * 9091 / 1M + 1500 * 27273 / 1M
-    expect(body.meta.usage).toEqual({ inputTokens: 8000, outputTokens: 1500, neurons: 113.6 });
+    expect(body.meta.usage).toEqual({
+      calls: 1,
+      inputTokens: 8000,
+      outputTokens: 1500,
+      neurons: 113.6,
+    });
   });
 
   it('warns about pages without text and about truncated text', async () => {
@@ -161,7 +166,7 @@ describe('an invalid answer of the model', () => {
     const messages = JSON.stringify(ai.calls[1]?.inputs.messages);
     expect(messages).toContain('Jedno zdanie.');
     expect(messages).toContain('summarySentences');
-    expect(body.meta.usage.inputTokens).toBe(200); // both calls are counted
+    expect(body.meta.usage).toMatchObject({ calls: 2, inputTokens: 200 }); // both are counted
   });
 
   it('ends with an error after the second failure', async () => {

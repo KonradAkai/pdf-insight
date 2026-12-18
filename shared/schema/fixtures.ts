@@ -27,7 +27,7 @@ export function validResult(): AnalysisResult {
       chunks: 1,
       ocrPages: [],
       truncated: false,
-      usage: { inputTokens: 1000, outputTokens: 300, neurons: 17 },
+      usage: { calls: 1, inputTokens: 1000, outputTokens: 300, neurons: 17 },
     },
   };
 }

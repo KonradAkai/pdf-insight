@@ -77,6 +77,7 @@ export const analysisResultSchema = z.object({
     ocrPages: z.array(pageNumber),
     truncated: z.boolean(),
     usage: z.object({
+      calls: count,
       inputTokens: count,
       outputTokens: count,
       neurons: z.number().nonnegative(),

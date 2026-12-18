@@ -37,7 +37,7 @@ export async function analyze(
   const { pages, instructions } = cleanPages(request.pages);
 
   const { data, usage } = mock
-    ? { data: MOCK_ANSWER, usage: { inputTokens: 0, outputTokens: 0 } }
+    ? { data: MOCK_ANSWER, usage: { calls: 0, inputTokens: 0, outputTokens: 0 } }
     : await askModel(env, model, buildMessages({ ...request, pages }));
 
   // The mock answer describes another document, so it cannot be checked against this one.

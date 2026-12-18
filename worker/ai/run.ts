@@ -8,9 +8,18 @@ import { repairMessages, type ChatMessage } from './prompt.ts';
 
 const AI_TIMEOUT_MS = 25_000;
 
-export interface TokenUsage {
+export interface AiUsage {
+  calls: number;
   inputTokens: number;
   outputTokens: number;
+}
+
+export function addUsage(first: AiUsage, second: AiUsage): AiUsage {
+  return {
+    calls: first.calls + second.calls,
+    inputTokens: first.inputTokens + second.inputTokens,
+    outputTokens: first.outputTokens + second.outputTokens,
+  };
 }
 
 /** Asks the model, validates the answer and, when it is invalid, asks exactly once more. */
@@ -18,7 +27,7 @@ export async function askModel(
   env: Env,
   model: string,
   messages: ChatMessage[],
-): Promise<{ data: AiResponse; usage: TokenUsage }> {
+): Promise<{ data: AiResponse; usage: AiUsage }> {
   const first = await callModel(env, model, messages);
   const answer = parseAnswer(first.text);
   if (answer.ok) return { data: answer.data, usage: first.usage };
@@ -27,13 +36,7 @@ export async function askModel(
   const second = await callModel(env, model, [...messages, ...repair]);
   const repaired = parseAnswer(second.text);
   if (!repaired.ok) throw new ApiError('AI_INVALID_OUTPUT');
-  return {
-    data: repaired.data,
-    usage: {
-      inputTokens: first.usage.inputTokens + second.usage.inputTokens,
-      outputTokens: first.usage.outputTokens + second.usage.outputTokens,
-    },
-  };
+  return { data: repaired.data, usage: addUsage(first.usage, second.usage) };
 }
 
 /** Workers AI answers in the OpenAI chat format or, for older models, with a "response" field. */
@@ -47,7 +50,7 @@ async function callModel(
   env: Env,
   model: string,
   messages: ChatMessage[],
-): Promise<{ text: string; usage: TokenUsage }> {
+): Promise<{ text: string; usage: AiUsage }> {
   const inputs = { messages, temperature: 0.1, ...getModel(model).params };
   let raw: unknown;
   try {
@@ -63,7 +66,11 @@ async function callModel(
   const content = choices?.[0]?.message.content ?? response ?? '';
   return {
     text: typeof content === 'string' ? content : JSON.stringify(content),
-    usage: { inputTokens: usage.prompt_tokens, outputTokens: usage.completion_tokens },
+    usage: {
+      calls: 1,
+      inputTokens: usage.prompt_tokens,
+      outputTokens: usage.completion_tokens,
+    },
   };
 }
 

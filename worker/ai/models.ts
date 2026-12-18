@@ -25,7 +25,16 @@ const MODELS: Record<string, ModelConfig> = {
     neurons: { input: 31818, output: 68182 },
     params: { max_tokens: MAX_OUTPUT_TOKENS },
   },
+  '@cf/zai-org/glm-4.7-flash': {
+    neurons: { input: 5500, output: 36400 },
+    params: {
+      max_tokens: MAX_OUTPUT_TOKENS,
+      chat_template_kwargs: { enable_thinking: false },
+    },
+  },
 };
+
+export const MODEL_IDS = Object.keys(MODELS);
 
 export function getModel(id: string): ModelConfig {
   const config = MODELS[id];
