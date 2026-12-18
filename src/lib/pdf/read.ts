@@ -21,7 +21,7 @@ export async function readPdf(
   const problem = await checkFile(file);
   if (problem) throw new AppError(problem);
 
-  // Loaded on first use, so the start page stays light. The legacy build supports older Safari.
+  // Loaded on first use, so the start page stays light. The legacy build is for older browsers.
   const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
   pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
   const loading = pdfjs.getDocument({

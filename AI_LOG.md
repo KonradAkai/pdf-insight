@@ -38,9 +38,9 @@ Znaczniki mają w nazwie losowy ciąg, inny w każdym pytaniu, więc treść PDF
 
 **3. Wycofany model na liście kandydatów.** Plan wskazywał model, który Cloudflare wyłączył miesiąc wcześniej. AI oparło się na cenniku, a ten nadal go wymieniał. Karta modelu zwróciła błąd 404, a lista zmian potwierdziła wycofanie. Wniosek: dostępność modelu sprawdzać w katalogu, nie w cenniku.
 
-**4. Zaokrąglanie, które psuło małe kwoty.** Parser kwot zaokrąglał do dwóch miejsc, więc stawka 0,125 zł zmieniała się w 0,13 zł. AI znalazło to przy przeglądzie własnego kodu. Najpierw powstał test, który nie przechodził, potem poprawka (cztery miejsca). Samo zaokrąglanie zostało, bo 8,2 mln w arytmetyce komputera daje 8199999.999999999.
+**4. Zaokrąglanie, które psuło małe kwoty.** Parser kwot zaokrąglał do dwóch miejsc, więc stawka 0,125 zł zmieniała się w 0,13 zł. Najpierw powstał test, który nie przechodził, potem poprawka: cztery miejsca zamiast dwóch. Samo zaokrąglanie zostało, bo 8,2 mln w arytmetyce komputera daje 8199999.999999999. Poprawka była niepełna: ekran wyniku dalej pokazywał 0,13 zł i wyszło to dopiero w przeglądzie całego kodu. Wniosek: po błędzie szukać tego samego założenia w innych miejscach.
 
-**5. Wygodna funkcja droższa niż cały budżet procesora.** Listę stron w ostrzeżeniu („Strony 2, 3 i 4”) składała wbudowana funkcja `Intl.ListFormat`. Jej pierwsze użycie trwa około 17 ms, a darmowy Worker ma 10 ms na całe żądanie. Pokazał to pomiar czasu w trybie bez AI: 33 ms tam, gdzie spodziewaliśmy się zera. Zastąpiły ją dwie linijki zwykłego kodu.
+**5. Wygodna funkcja droższa niż cały budżet procesora.** Listę stron w ostrzeżeniu („Strony 3 i 4”) składała wbudowana funkcja `Intl.ListFormat`. Jej pierwsze użycie trwa około 17 ms, a darmowy Worker ma 10 ms na całe żądanie. Pokazał to pomiar czasu w trybie bez AI: 33 ms tam, gdzie spodziewaliśmy się zera. Zastąpiły ją dwie linijki zwykłego kodu.
 
 **6. Dokumentacja pewniejsza niż dowody.** W pierwszej wersji tego pliku AI podało fałszywy przykład błędu zaokrąglenia, a w README czas analizy, którego nikt jeszcze nie zmierzył. Wyszło to przy sprawdzaniu zdań z dokumentacji w kodzie i w wynikach komend. Przykład ma teraz własny test. Wniosek: opis wymaga dowodu tak samo jak kod.
 

@@ -6,7 +6,7 @@ Wgrywasz PDF i dostajesz streszczenie, kluczowe dane i plik JSON.
 
 - Streszczenie i najważniejsze punkty w języku dokumentu, polskim, angielskim i innych.
 - Osoby, organizacje, kwoty i daty w uporządkowanej formie, do pobrania jako JSON o stałym schemacie.
-- Każda kwota i data jest sprawdzana w tekście dokumentu. Czego tam nie ma, tego nie ma w wyniku.
+- Każda pozycja z listy kwot i dat jest sprawdzana w dokumencie. Niepotwierdzone usuwamy i mówimy o tym w ostrzeżeniu.
 - Odczyt skanów, długie dokumenty i historia ostatnich wyników w przeglądarce.
 
 ## Jak to działa
@@ -44,8 +44,8 @@ Model opisuje treść, a kod odpowiada za resztę: nazwę pliku, liczbę stron, 
 | --------------------------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
 | Cloudflare Workers AI przez binding     | API z kluczem (OpenAI, Claude, Gemini) | Darmowy dzienny limit, a w projekcie nie ma klucza, który mógłby wyciec.                                     |
 | PDF czytany w przeglądarce przez pdf.js | Odczyt na serwerze                     | Plik nie opuszcza komputera użytkownika. Darmowy Worker ma 10 ms czasu procesora na żądanie, za mało na PDF. |
-| Jeden schemat Zod w `shared/`           | Osobne typy frontu i API               | Z tego samego schematu powstają typy, walidacja odpowiedzi modelu, API i historii.                           |
-| Weryfikacja kwot i dat w kodzie         | Zaufanie do modelu                     | Model może wymyślić liczbę. Kod szuka jej w dokumencie i usuwa, gdy jej nie znajdzie.                        |
+| Wspólne schematy Zod w `shared/`        | Osobne typy frontu i API               | Powstają z nich typy i walidacja odpowiedzi modelu, żądań do API, wyniku i historii.                         |
+| Weryfikacja kwot i dat w kodzie         | Zaufanie do modelu                     | Model może wymyślić liczbę. Kod szuka w dokumencie każdej pozycji z listy i usuwa te, których nie znajdzie.  |
 | Instrukcje dla AI wycinane z tekstu     | Sama prośba w prompcie                 | Model nie może posłuchać polecenia, którego nie widzi.                                                       |
 | Kilka krótkich pytań naraz              | Jedno długie pytanie                   | Czas zależy od długości odpowiedzi. Opis powstaje z całości, kwoty i daty z części tekstu, a łączy je kod.   |
 | Bez bazy danych i pamięci podręcznej    | Zapis wyników na serwerze              | To cudze dokumenty. Historia jest tylko w przeglądarce użytkownika.                                          |
@@ -57,12 +57,12 @@ Model opisuje treść, a kod odpowiada za resztę: nazwę pliku, liczbę stron, 
 | ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Wyciek klucza API                     | Klucza nie ma. gitleaks sprawdza każdy commit i całą historię w CI.                                                                                                               |
 | Polecenia dla AI ukryte w dokumencie  | Znane wzorce są wycinane przed wywołaniem modelu. Dokument jest między losowymi znacznikami jako dane. Model zgłasza podejrzane zdania, a użytkownik widzi ostrzeżenie z cytatem. |
-| Zmyślone lub podstawione kwoty i daty | Weryfikacja w tekście dokumentu, bez wyciętych poleceń.                                                                                                                           |
+| Zmyślone lub podstawione kwoty i daty | Kod potwierdza listy kwot i dat w tekście dokumentu, z którego wycięto polecenia.                                                                                                 |
 | Nadużycie API                         | Lista dozwolonych adresów (CORS), limit żądań na adres IP, limity rozmiaru liczone w trakcie odczytu, twardy dzienny limit darmowego planu.                                       |
 | Złośliwa treść na stronie             | React escapuje tekst, ESLint zakazuje `dangerouslySetInnerHTML`, a CSP blokuje obce skrypty i połączenia.                                                                         |
 | Ujawnienie treści dokumentu           | Nie zapisujemy jej i nie logujemy. Logi zawierają tylko kod błędu i czas.                                                                                                         |
 
-Do Cloudflare Workers AI trafia tekst dokumentu, a ze stron bez tekstu ich obraz. Plik PDF zostaje w przeglądarce.
+Do Workera trafia tekst dokumentu, nazwa pliku i tytuł z jego właściwości, a ze stron bez tekstu ich obraz. Model dostaje to samo, tylko bez nazwy pliku. Sam PDF zostaje w przeglądarce.
 
 ## Wynik
 
@@ -115,11 +115,11 @@ Do Cloudflare Workers AI trafia tekst dokumentu, a ze stron bez tekstu ich obraz
 Pełny schemat jest w [`shared/schema/result.ts`](shared/schema/result.ts). Dwa pola są dodatkiem:
 
 - `warnings` mówi, czego wynik nie obejmuje: strony bez tekstu, odczytane skany, wycięte polecenia, usunięte wartości, ucięty tekst;
-- `meta` zawiera model, czas, liczbę części tekstu i koszt w neuronach (jednostkach Workers AI).
+- `meta` zawiera model, liczbę części tekstu oraz czas i koszt analizy w neuronach (jednostkach Workers AI). Odczyt skanów odbywa się wcześniej, więc nie wlicza się do czasu i kosztu.
 
 ## Uruchomienie lokalne
 
-Wymagania: Node.js 24.
+Wymagania: Node.js 22.19 lub nowszy (CI używa wersji 24).
 
 ```bash
 npm ci
@@ -166,9 +166,10 @@ Skrypt `eval` ocenia pobrany JSON względem listy faktów przygotowanej wcześni
 
 - Darmowy plan daje 10 tys. neuronów dziennie, wspólnych dla wszystkich użytkowników demo. Po wyczerpaniu aplikacja mówi, kiedy limit wróci.
 - Analizujemy do 105 tys. znaków tekstu i do 3 stron skanów. Resztę pomijamy i mówimy o tym w ostrzeżeniu.
-- Odczyt skanu może mieć błędy. Skany zapisane w formatach JPEG 2000 i JBIG2 nie są odczytywane.
-- Weryfikacja potwierdza, że kwota lub data jest w dokumencie, ale nie sprawdza jej opisu.
-- CORS nie jest uwierzytelnieniem, bo program inny niż przeglądarka może go ominąć. Limit żądań Cloudflare liczy osobno w każdej lokalizacji.
+- Z każdej z maksymalnie pięciu części tekstu bierzemy do 20 kwot i 15 dat, najważniejszych według modelu. Przy dużych zestawieniach lista nie będzie pełna. Daty bez dnia („marzec 2026”) pomijamy.
+- Odczyt skanu może mieć błędy. Nie odczytujemy skanów w formatach JPEG 2000 i JBIG2 ani stron, które oprócz obrazu mają co najmniej 20 znaków zwykłego tekstu, na przykład nadrukowaną stopkę.
+- Weryfikacja potwierdza, że kwota lub data jest w dokumencie, ale nie sprawdza jej waluty i opisu. Streszczenia, punktów i tytułu kod nie weryfikuje, więc mogą zawierać błąd modelu.
+- CORS nie jest uwierzytelnieniem, bo program inny niż przeglądarka może go ominąć. Limit żądań na adres IP jest przybliżony: Cloudflare liczy go osobno w każdej lokalizacji i z opóźnieniem.
 - Lista wzorców poleceń dla AI nie będzie nigdy pełna, dlatego jest jedną z kilku warstw.
 
 ## Struktura repo
