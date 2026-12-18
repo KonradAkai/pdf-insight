@@ -10,6 +10,8 @@
 
 ## 2. Kluczowe prompty
 
+Prompty 1 i 2 są skrócone, bez zmiany sensu.
+
 **1. Analiza zadania.** Od niego zaczęło się szukanie pułapek w przykładowym PDF-ie (ukryte polecenie dla AI, strona ze skanem, kwoty w trzech walutach).
 
 > Przeanalizuj treść zadania. Oceń trudność i zaproponuj podejście zgodne z dobrymi praktykami, bo oceniane będą architektura, struktura i kod.
@@ -36,13 +38,15 @@ Znaczniki mają w nazwie losowy ciąg, inny w każdym żądaniu, więc treść P
 
 **3. Wycofany model na liście kandydatów.** Plan wskazywał model, który Cloudflare wyłączył miesiąc wcześniej. AI oparło się na cenniku, a ten nadal go wymieniał. Karta modelu zwróciła błąd 404, a lista zmian potwierdziła wycofanie. Wniosek: dostępność modelu sprawdzać w katalogu, nie w cenniku.
 
-**4. Zaokrąglanie, które psuło małe kwoty.** Parser kwot zaokrąglał do dwóch miejsc, więc stawka 0,125 zł zmieniała się w 0,13 zł. AI znalazło to przy przeglądzie własnego kodu. Najpierw powstał test, który nie przechodził, potem poprawka (cztery miejsca). Samo zaokrąglanie zostało, bo 4,2 mln w arytmetyce komputera daje 4200000.000000001.
+**4. Zaokrąglanie, które psuło małe kwoty.** Parser kwot zaokrąglał do dwóch miejsc, więc stawka 0,125 zł zmieniała się w 0,13 zł. AI znalazło to przy przeglądzie własnego kodu. Najpierw powstał test, który nie przechodził, potem poprawka (cztery miejsca). Samo zaokrąglanie zostało, bo 8,2 mln w arytmetyce komputera daje 8199999.999999999.
 
 **5. Wygodna funkcja droższa niż cały budżet procesora.** Listę stron w ostrzeżeniu („Strony 2, 3 i 4”) składała wbudowana funkcja `Intl.ListFormat`. Jej pierwsze użycie trwa około 17 ms, a darmowy Worker ma 10 ms na całe żądanie. Pokazał to pomiar czasu w trybie bez AI: 33 ms tam, gdzie spodziewaliśmy się zera. Zastąpiły ją dwie linijki zwykłego kodu.
+
+**6. Dokumentacja pewniejsza niż dowody.** W pierwszej wersji tego pliku AI podało fałszywy przykład błędu zaokrąglenia, a w README czas analizy, którego nikt jeszcze nie zmierzył. Wyszło to przy sprawdzaniu zdań z dokumentacji w kodzie i w wynikach komend. Przykład ma teraz własny test. Wniosek: opis wymaga dowodu tak samo jak kod.
 
 ## 4. Jak sprawdzaliśmy kod napisany przez AI
 
 - **Testy przed kodem.** Testy logiki powstawały najpierw i musiały nie przechodzić, zanim powstało rozwiązanie. Obejmują też skrajne przypadki: 30 lutego, kwotę złamaną między wierszami, przeglądarkę, która blokuje zapis danych.
 - **Ścisłe narzędzia.** TypeScript w trybie strict bez `any`, ESLint z regułami korzystającymi z typów, gitleaks przy każdym commicie i w CI.
-- **Pomiary zamiast założeń.** Czas, rozmiar i format odpowiedzi sprawdzamy w działającym Workerze, nie w opisie.
-- **Ręczne przejście w przeglądarce.** Plik z hasłem, skan, uszkodzony PDF, plik ponad 10 MB, brak sieci, anulowanie w trakcie, ekran 360 px.
+- **Pomiary zamiast założeń.** Czas procesora mierzyliśmy na kodzie Workera, a kontrasty na wyrenderowanej stronie.
+- **Przejście w przeglądarce.** Claude Code przeszedł całą aplikację na przykładowych odpowiedziach modelu: plik z hasłem, skan, uszkodzony PDF, plik ponad 10 MB, brak sieci, anulowanie w trakcie, ekran 360 px, sama klawiatura.

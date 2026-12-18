@@ -1,8 +1,10 @@
 # PDF Insight
 
-Wgrywasz PDF, a po kilkunastu sekundach dostajesz streszczenie, kluczowe dane i plik JSON.
+Wgrywasz PDF i dostajesz streszczenie, kluczowe dane i plik JSON.
 
 **Demo:** https://konradakai.github.io/pdf-insight/
+
+> Projekt w budowie: strona jest opublikowana, a API czeka na wdrożenie.
 
 - Streszczenie i najważniejsze punkty w języku dokumentu, polskim, angielskim i innych.
 - Osoby, organizacje, kwoty i daty w uporządkowanej formie, do pobrania jako JSON o stałym schemacie.
@@ -43,7 +45,7 @@ Model opisuje treść, a kod odpowiada za resztę: nazwę pliku, liczbę stron, 
 | Jeden schemat Zod w `shared/`           | Osobne typy frontu i API               | Z tego samego schematu powstają typy, walidacja odpowiedzi modelu, API i historii.                           |
 | Weryfikacja kwot i dat w kodzie         | Zaufanie do modelu                     | Model może wymyślić liczbę. Kod szuka jej w dokumencie i usuwa, gdy jej nie znajdzie.                        |
 | Instrukcje dla AI wycinane z tekstu     | Sama prośba w prompcie                 | Model nie może posłuchać polecenia, którego nie widzi.                                                       |
-| Długi dokument w częściach, równolegle  | Jedno długie wywołanie                 | Czas prawie nie rośnie. Listy łączy kod, a model tylko streszczenia.                                         |
+| Długi dokument w częściach, równolegle  | Jedno długie wywołanie                 | Czas nie rośnie razem z długością. Listy łączy kod, a model tylko streszczenia.                              |
 | Bez bazy danych i pamięci podręcznej    | Zapis wyników na serwerze              | To cudze dokumenty. Historia jest tylko w przeglądarce użytkownika.                                          |
 | React bez routera i bibliotek stanu     | Next.js, Redux                         | Jedna strona i pięć stanów opisanych jednym reducerem.                                                       |
 
@@ -130,7 +132,7 @@ npm run dev:api:mock
 npm run dev
 ```
 
-Z prawdziwym modelem potrzebne jest własne, darmowe konto Cloudflare (`npx wrangler login`). Zamiast pierwszej komendy uruchom `npm run dev:api`. Wywołania zużywają dzienny limit tego konta.
+Z prawdziwym modelem potrzebne jest własne, darmowe konto Cloudflare (`npx wrangler login`) z ustawioną subdomeną workers.dev. Zamiast pierwszej komendy uruchom `npm run dev:api`. Wywołania zużywają dzienny limit tego konta.
 
 Strona działa pod adresem http://localhost:5173/pdf-insight/.
 
@@ -151,7 +153,7 @@ npm run typecheck
 npm run eval -- wynik.json oczekiwania.json
 ```
 
-Skrypt `eval` ocenia pobrany JSON względem listy faktów, które człowiek odczytał z dokumentu. `npm run bench` wysyła ten sam dokument do kilku modeli i porównuje czas, koszt i wynik oceny.
+Skrypt `eval` ocenia pobrany JSON względem listy faktów przygotowanej wcześniej dla tego dokumentu. `npm run bench` wysyła ten sam dokument do kilku modeli i porównuje czas, koszt i wynik oceny.
 
 ## Wdrożenie
 
