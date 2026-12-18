@@ -14,13 +14,17 @@ const CURRENCY_NAMES: Record<string, string> = {
 
 const CURRENCY_CODES = new Set(Intl.supportedValuesOf('currency'));
 
+/** Polish, English and German. */
 const MAGNITUDES: Record<string, number> = {
   tys: 1e3,
   thousand: 1e3,
+  tsd: 1e3,
   mln: 1e6,
   million: 1e6,
+  mio: 1e6,
   mld: 1e9,
   billion: 1e9,
+  mrd: 1e9,
 };
 
 /** An optional word, one number, up to two optional words: "4,2 mln zł", "$1,200.50", "-300 zł". */

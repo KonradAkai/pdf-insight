@@ -28,6 +28,8 @@ describe('parseAmount', () => {
     ['60 tys. zł', 60000],
     ['1,5 mld', 1500000000],
     ['2.5 million', 2500000],
+    ['1,2 Mio. €', 1200000], // German abbreviations
+    ['3 Mrd. EUR', 3000000000],
     // currency and sign around the number
     ['12 300,00 PLN', 12300],
     ['$1,200.50', 1200.5],

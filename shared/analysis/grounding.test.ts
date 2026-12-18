@@ -10,6 +10,7 @@ describe('hasAmount', () => {
     ['a total of €12,300.50, net', 12300.5],
     ['USD 890 per month', 890],
     ['obrót 4,2\nmln zł', 4200000],
+    ['ein Umsatz von 1,2 Mio. € im Jahr', 1200000],
     ['korekta −300,00 zł', -300],
     ['korekta −300,00 zł', 300],
     ['Razem 184 500,00', 184500], // a table cell without a currency
