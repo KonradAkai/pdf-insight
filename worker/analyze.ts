@@ -1,5 +1,5 @@
 import { keepGrounded } from '../shared/analysis/grounding.ts';
-import { cutInstructions } from '../shared/analysis/injection.ts';
+import { cutInstructions, cutQuotes } from '../shared/analysis/injection.ts';
 import {
   injectionWarning,
   noTextPagesWarning,
@@ -23,8 +23,8 @@ import type { Env } from './env.ts';
 
 /**
  * Turns the text of a document into the public result. The model only describes the content:
- * the file name, the page count, the warnings and the metadata are set by code, and every
- * amount and date must be in the document.
+ * the file name, the page count, the warnings and the metadata are set by code, and an amount
+ * or a date stays on its list only when code finds it in the text.
  */
 export async function analyze(
   request: AnalyzeRequest,
@@ -33,21 +33,24 @@ export async function analyze(
 ): Promise<AnalysisResult> {
   const startedAt = Date.now();
   const mock = env.AI_MODE === 'mock';
-  const { pages, instructions } = cleanPages(request.pages);
+  const normalized = request.pages.map((page) => ({ ...page, text: normalizeText(page.text) }));
+  const { pages, found } = cutFromPages(removeRepeatedLines(normalized), cutInstructions);
   const parts = splitPages(pages);
   // The title comes from the metadata of the file, so it can hide an instruction too.
-  const pdfTitle = cutInstructions(request.pdfTitle ?? '').text || null;
+  const pdfTitle = cutInstructions(normalizeText(request.pdfTitle ?? '')).text || null;
 
   const { data, usage } = mock
     ? { data: MOCK_ANSWER, usage: { calls: 0, inputTokens: 0, outputTokens: 0, neurons: 0 } }
     : await describeDocument(env, model, { ...request, pdfTitle, pages }, parts);
 
+  // Amounts and dates from an instruction that only the model noticed do not count as confirmed.
+  const reported = cutFromPages(pages, (text) => cutQuotes(text, data.suspiciousInstructions));
+  const text = reported.pages.map((page) => page.text).join('\n');
   // The mock answer describes another document, so it cannot be checked against this one.
-  const text = pages.map((page) => page.text).join('\n');
   const { answer, removed } = mock ? { answer: data, removed: [] } : keepGrounded(data, text);
-  instructions.push(...findQuotes(answer.suspiciousInstructions, pages));
 
   const warnings: Warning[] = [];
+  const instructions = [...found, ...reported.found];
   if (instructions.length > 0) warnings.push(injectionWarning(instructions));
   const ocrPages = request.pages.filter(({ source }) => source === 'ocr').map(({ page }) => page);
   if (ocrPages.length > 0) warnings.push(ocrWarning(ocrPages));
@@ -86,24 +89,13 @@ export async function analyze(
   } satisfies AnalysisResult);
 }
 
-/** Prepares the pages for the model and cuts out instructions written for an AI. */
-function cleanPages(pages: PageText[]): { pages: PageText[]; instructions: FoundInstruction[] } {
-  const normalized = pages.map((page) => ({ ...page, text: normalizeText(page.text) }));
-  const instructions: FoundInstruction[] = [];
-  const cleaned = removeRepeatedLines(normalized).map((page) => {
-    const { text, quotes } = cutInstructions(page.text);
-    instructions.push(...quotes.map((quote) => ({ page: page.page, quote })));
+/** Cuts instructions written for an AI out of every page and remembers where they were. */
+function cutFromPages(pages: PageText[], cut: typeof cutInstructions) {
+  const found: FoundInstruction[] = [];
+  const cleaned = pages.map((page) => {
+    const { text, quotes } = cut(page.text);
+    found.push(...quotes.map((quote) => ({ page: page.page, quote })));
     return { ...page, text };
   });
-  return { pages: cleaned, instructions };
-}
-
-/** Finds the page of every instruction reported by the model. Made-up quotes are ignored. */
-function findQuotes(quotes: string[], pages: PageText[]): FoundInstruction[] {
-  const simplify = (text: string) => text.replace(/\s+/g, ' ').toLowerCase();
-  return quotes.flatMap((quote) => {
-    const beginning = simplify(quote).slice(0, 40); // models shorten long quotes
-    const source = pages.find(({ text }) => simplify(text).includes(beginning));
-    return source ? [{ page: source.page, quote }] : [];
-  });
+  return { pages: cleaned, found };
 }
