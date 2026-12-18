@@ -22,6 +22,7 @@ describe('parseAmount', () => {
     ['12730.5', 12730.5],
     // magnitude words
     ['4,2 mln', 4200000],
+    ['8,2 mln', 8200000], // 8.2 * 1e6 is 8199999.999999999, so the result has to be rounded
     ['4,2\nmln zł', 4200000],
     ['2,3 mln', 2300000],
     ['60 tys. zł', 60000],
