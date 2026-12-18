@@ -25,13 +25,14 @@ interface Props {
   onReset: () => void;
 }
 
+/** Texts from the document are marked with its language, so a screen reader reads them correctly. */
 export function ResultScreen({ result, durationMs, onReset }: Props) {
   const { document, entities, meta } = result;
 
   return (
     <article className={styles.sheet}>
       <header className={styles.header}>
-        <ScreenTitle>{document.title ?? document.fileName}</ScreenTitle>
+        <ScreenTitle lang={document.language}>{document.title ?? document.fileName}</ScreenTitle>
         <dl className={styles.facts}>
           <Fact name="Rodzaj">{document.type}</Fact>
           {document.date && <Fact name="Data">{formatDate(document.date)}</Fact>}
@@ -64,10 +65,12 @@ export function ResultScreen({ result, durationMs, onReset }: Props) {
       <div className={styles.columns}>
         <div className={styles.column}>
           <Section title="Podsumowanie">
-            <p className={styles.summary}>{keepNumbersWhole(result.summary)}</p>
+            <p className={styles.summary} lang={document.language}>
+              {keepNumbersWhole(result.summary)}
+            </p>
           </Section>
           <Section title="Najważniejsze punkty">
-            <ul className={styles.points}>
+            <ul className={styles.points} lang={document.language}>
               {result.keyPoints.map((point) => (
                 <li key={point}>{keepNumbersWhole(point)}</li>
               ))}
@@ -83,7 +86,7 @@ export function ResultScreen({ result, durationMs, onReset }: Props) {
             <Names names={entities.people} />
           </Section>
           <Section title="Słowa kluczowe" isEmpty={result.keywords.length === 0}>
-            <ul className={styles.keywords}>
+            <ul className={styles.keywords} lang={document.language}>
               {result.keywords.map((keyword) => (
                 <li key={keyword}>
                   <Mark kind="keyword">{keyword}</Mark>
@@ -99,6 +102,7 @@ export function ResultScreen({ result, durationMs, onReset }: Props) {
         <Section title="Daty" isEmpty={result.dates.length === 0}>
           <ValueTable
             kind="date"
+            contextLanguage={document.language}
             headers={['Data', 'Wydarzenie']}
             rows={result.dates.map(({ date, context }) => ({ value: formatDate(date), context }))}
           />
@@ -106,6 +110,7 @@ export function ResultScreen({ result, durationMs, onReset }: Props) {
         <Section title="Kwoty" isEmpty={result.amounts.length === 0}>
           <ValueTable
             kind="amount"
+            contextLanguage={document.language}
             headers={['Kwota', 'Czego dotyczy']}
             rows={result.amounts.map(({ value, currency, context }) => ({
               value: formatAmount(value, currency),

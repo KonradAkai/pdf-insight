@@ -5,12 +5,12 @@
 }
 
 .code {
-  max-height: 28rem;
   margin: 0.75rem 0 0;
   padding: 1rem 1.25rem;
   border-radius: var(--radius);
   font-size: 0.85rem;
   line-height: 1.5;
   background: var(--desk);
-  overflow: auto;
+  white-space: pre-wrap; /* without a scroll box, which Safari cannot reach with a keyboard */
+  overflow-wrap: anywhere;
 }

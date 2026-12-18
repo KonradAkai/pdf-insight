@@ -4,11 +4,12 @@ import styles from './ValueTable.module.css';
 interface Props {
   kind: 'amount' | 'date';
   headers: [string, string];
+  contextLanguage: string;
   rows: { value: string; context: string }[];
 }
 
 /** Amounts or dates with a short explanation of each. */
-export function ValueTable({ kind, headers, rows }: Props) {
+export function ValueTable({ kind, headers, contextLanguage, rows }: Props) {
   const valueClass = `${styles.value} ${kind === 'amount' ? styles.amount : ''}`;
 
   return (
@@ -27,7 +28,7 @@ export function ValueTable({ kind, headers, rows }: Props) {
             <td className={valueClass}>
               <Mark kind={kind}>{value}</Mark>
             </td>
-            <td>{context}</td>
+            <td lang={contextLanguage}>{context}</td>
           </tr>
         ))}
       </tbody>
