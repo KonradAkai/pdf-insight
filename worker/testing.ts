@@ -6,10 +6,10 @@ export const DEMO_ORIGIN = 'https://demo.example';
 
 /** An AI binding that returns the given answers one by one. An Error in the list is thrown. */
 export function fakeAi(...answers: unknown[]) {
-  const calls: { model: string; inputs: Record<string, unknown> }[] = [];
+  const calls: { model: string; inputs: Record<string, unknown>; signal: AbortSignal }[] = [];
   const binding: AiBinding = {
-    run(model, inputs) {
-      calls.push({ model, inputs });
+    run(model, inputs, { signal }) {
+      calls.push({ model, inputs, signal });
       const answer = answers[calls.length - 1];
       return answer instanceof Error ? Promise.reject(answer) : Promise.resolve(answer);
     },

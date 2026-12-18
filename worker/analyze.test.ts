@@ -41,6 +41,19 @@ describe('POST /api/analyze', () => {
     expect(ai.calls).toHaveLength(2);
   });
 
+  it('limits the length and the time of every answer', async () => {
+    const ai = fakeAi(...aiAnswers());
+    await result(await send({ AI: ai.binding }));
+    for (const { inputs, signal } of ai.calls) {
+      expect(inputs).toMatchObject({
+        temperature: 0,
+        max_completion_tokens: 1500,
+        response_format: { type: 'json_object' },
+      });
+      expect(signal).toBeInstanceOf(AbortSignal);
+    }
+  });
+
   it('asks both questions at the same time, so the user waits for one answer', async () => {
     const answers = aiAnswers();
     const waiting: (() => void)[] = [];
