@@ -1,10 +1,9 @@
-import { readFile, writeFile } from 'node:fs/promises';
-import { dirname, join, resolve } from 'node:path';
-import { z } from 'zod';
-import { analyzeRequestSchema } from '../shared/schema/api.ts';
+import { writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { analysisResultSchema } from '../shared/schema/result.ts';
 import { MODEL_IDS } from '../worker/ai/models.ts';
-import { evaluate, expectationsSchema, totalScore } from './evaluate.ts';
+import { evaluate, totalScore } from './evaluate.ts';
+import { readExpectations } from './files.ts';
 
 /**
  * Sends the same document to several models through the local Worker and compares the results.
@@ -19,14 +18,7 @@ if (!expectationsPath || !outputDir) {
   throw new Error('Usage: npm run bench -- <expectations.json> <output directory> [model...]');
 }
 
-const readJson = async (path: string): Promise<unknown> => JSON.parse(await readFile(path, 'utf8'));
-const expectations = expectationsSchema
-  .extend({ requestFile: z.string() })
-  .parse(await readJson(expectationsPath));
-const request = analyzeRequestSchema.parse(
-  await readJson(resolve(dirname(expectationsPath), expectations.requestFile)),
-);
-const documentText = request.pages.map(({ text }) => text).join('\n');
+const { expected, request, text } = await readExpectations(expectationsPath);
 
 const printRow = (...cells: (string | number)[]) =>
   process.stdout.write(`| ${cells.join(' | ')} |\n`);
@@ -50,7 +42,7 @@ for (const model of chosenModels.length > 0 ? chosenModels : MODEL_IDS) {
     printRow(name, `${seconds} s`, `failed: ${response.status} ${JSON.stringify(body)}`);
     continue;
   }
-  const checks = evaluate(result.data, expectations, documentText);
+  const checks = evaluate(result.data, expected, text);
   const { calls, inputTokens, outputTokens, neurons } = result.data.meta.usage;
   const score = `${totalScore(checks).toFixed(2)}/${checks.length}`;
   printRow(name, `${seconds} s`, calls, `${inputTokens} / ${outputTokens}`, neurons, score);

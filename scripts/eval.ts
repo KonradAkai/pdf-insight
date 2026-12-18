@@ -1,9 +1,6 @@
-import { readFile } from 'node:fs/promises';
-import { dirname, resolve } from 'node:path';
-import { z } from 'zod';
-import { analyzeRequestSchema } from '../shared/schema/api.ts';
 import { analysisResultSchema } from '../shared/schema/result.ts';
-import { evaluate, expectationsSchema, totalScore } from './evaluate.ts';
+import { evaluate, totalScore } from './evaluate.ts';
+import { readExpectations, readJson } from './files.ts';
 
 /** Checks a downloaded result against a file with expected facts about the same document. */
 
@@ -12,17 +9,10 @@ if (!resultPath || !expectationsPath) {
   throw new Error('Usage: npm run eval -- <result.json> <expectations.json>');
 }
 
-const readJson = async (path: string): Promise<unknown> => JSON.parse(await readFile(path, 'utf8'));
-
 const result = analysisResultSchema.parse(await readJson(resultPath));
-const expectations = expectationsSchema
-  .extend({ requestFile: z.string() }) // written by extract-pages.ts, relative to this file
-  .parse(await readJson(expectationsPath));
-const request = analyzeRequestSchema.parse(
-  await readJson(resolve(dirname(expectationsPath), expectations.requestFile)),
-);
+const { expected, text } = await readExpectations(expectationsPath);
 
-const checks = evaluate(result, expectations, request.pages.map(({ text }) => text).join('\n'));
+const checks = evaluate(result, expected, text);
 const lines = checks.map(
   ({ name, score, missing }) =>
     `${score.toFixed(2)}  ${name}${missing.length > 0 ? `: ${missing.join(', ')}` : ''}`,
