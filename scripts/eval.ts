@@ -23,11 +23,13 @@ const request = analyzeRequestSchema.parse(
 );
 
 const checks = evaluate(result, expectations, request.pages.map(({ text }) => text).join('\n'));
-for (const { name, score, missing } of checks) {
-  console.log(`${score.toFixed(2)}  ${name}${missing.length > 0 ? `: ${missing.join(', ')}` : ''}`);
-}
+const lines = checks.map(
+  ({ name, score, missing }) =>
+    `${score.toFixed(2)}  ${name}${missing.length > 0 ? `: ${missing.join(', ')}` : ''}`,
+);
 const total = totalScore(checks);
-console.log(`\nScore ${total.toFixed(2)}/${checks.length} (${percent(total, checks.length)})`);
+lines.push('', `Score ${total.toFixed(2)}/${checks.length} (${percent(total, checks.length)})`, '');
+process.stdout.write(lines.join('\n'));
 
 /** Rounded down, so 100% means that every check passed. */
 function percent(part: number, whole: number): string {

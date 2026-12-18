@@ -24,6 +24,7 @@ export default defineConfig([
     rules: {
       '@typescript-eslint/no-explicit-any': 'error',
       '@typescript-eslint/restrict-template-expressions': ['error', { allowNumber: true }],
+      'no-console': ['error', { allow: ['error'] }],
     },
   },
   {
@@ -35,7 +36,6 @@ export default defineConfig([
     ],
     languageOptions: { globals: globals.browser },
     rules: {
-      'no-console': ['error', { allow: ['error'] }],
       'no-restricted-syntax': ['error', noInnerHtml],
       'no-restricted-imports': ['error', { patterns: ['**/worker/**'] }],
     },
@@ -43,14 +43,12 @@ export default defineConfig([
   {
     files: ['worker/**/*.ts'],
     rules: {
-      'no-console': ['error', { allow: ['error', 'warn'] }],
       'no-restricted-imports': ['error', { patterns: ['**/src/**'] }],
     },
   },
   {
     files: ['shared/**/*.ts'],
     rules: {
-      'no-console': 'error',
       'no-restricted-imports': ['error', { patterns: ['**/src/**', '**/worker/**'] }],
     },
   },

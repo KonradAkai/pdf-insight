@@ -19,4 +19,6 @@ const request = analyzeRequestSchema.parse({
 await writeFile(requestPath, JSON.stringify(request, null, 2));
 
 const characters = request.pages.reduce((sum, { text }) => sum + text.length, 0);
-console.log(`${request.pages.length} pages with text, ${characters} characters -> ${requestPath}`);
+process.stdout.write(
+  `${request.pages.length} pages with text, ${characters} characters -> ${requestPath}\n`,
+);

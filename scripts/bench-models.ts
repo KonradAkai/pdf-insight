@@ -28,8 +28,11 @@ const request = analyzeRequestSchema.parse(
 );
 const documentText = request.pages.map(({ text }) => text).join('\n');
 
-console.log('| Model | Time | Calls | Tokens in / out | Neurons | Score |');
-console.log('|---|---|---|---|---|---|');
+const printRow = (...cells: (string | number)[]) =>
+  process.stdout.write(`| ${cells.join(' | ')} |\n`);
+
+printRow('Model', 'Time', 'Calls', 'Tokens in / out', 'Neurons', 'Score');
+printRow('---', '---', '---', '---', '---', '---');
 for (const model of chosenModels.length > 0 ? chosenModels : MODEL_IDS) {
   const startedAt = performance.now();
   const response = await fetch(API_URL, {
@@ -44,13 +47,11 @@ for (const model of chosenModels.length > 0 ? chosenModels : MODEL_IDS) {
 
   const result = analysisResultSchema.safeParse(body);
   if (!result.success) {
-    console.log(`| ${name} | ${seconds} s | failed: ${response.status} ${JSON.stringify(body)} |`);
+    printRow(name, `${seconds} s`, `failed: ${response.status} ${JSON.stringify(body)}`);
     continue;
   }
   const checks = evaluate(result.data, expectations, documentText);
   const { calls, inputTokens, outputTokens, neurons } = result.data.meta.usage;
   const score = `${totalScore(checks).toFixed(2)}/${checks.length}`;
-  console.log(
-    `| ${name} | ${seconds} s | ${calls} | ${inputTokens} / ${outputTokens} | ${neurons} | ${score} |`,
-  );
+  printRow(name, `${seconds} s`, calls, `${inputTokens} / ${outputTokens}`, neurons, score);
 }
