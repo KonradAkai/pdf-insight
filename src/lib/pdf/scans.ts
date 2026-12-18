@@ -3,7 +3,7 @@ import type { PageText } from '../../../shared/schema/api.ts';
 import type { ExtractedText } from './extract.ts';
 
 /**
- * Adds the text of scanned pages, read one by one with readScan. A page that could not be read
+ * Adds the text of scanned pages, all read at the same time. A page that could not be read
  * stays on the list of pages without text, so the user still gets a warning about it.
  */
 export async function addScans(

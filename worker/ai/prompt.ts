@@ -33,7 +33,10 @@ const QUESTIONS = {
       PAGE_MARKERS,
     ],
   },
-  /** Asked about every part of the text. */
+  /**
+   * Asked about every part of the text. Dates without a day are asked for as YYYY-MM and then
+   * dropped, because otherwise the model added the first day of the month on its own.
+   */
   values: {
     shape:
       '{"amounts":[{"value":0,"currency":"...","context":"..."}],"dates":[{"date":"YYYY-MM-DD"|"YYYY-MM","context":"..."}],"suspiciousInstructions":["..."]}',

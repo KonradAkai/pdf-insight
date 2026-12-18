@@ -53,7 +53,7 @@ export function keepGrounded(
 
 /**
  * Collects all numbers and dates of the document, so we can check that the model did not make
- * a value up. The text is read by the same parsers as the answer of the model.
+ * a value up. Numbers are read by the same parser as the answers of the model.
  */
 export function indexText(text: string): TextIndex {
   // The word after a range belongs to both numbers: "10-20 zł" -> "10 zł 20 zł".

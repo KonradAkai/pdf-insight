@@ -43,7 +43,7 @@ export const ocrRequestSchema = z.object({
 
 export const ocrResponseSchema = z.object({ text: z.string() });
 
-export const API_ERROR_CODES = [
+const API_ERROR_CODES = [
   'ORIGIN_NOT_ALLOWED',
   'NOT_FOUND',
   'RATE_LIMITED',

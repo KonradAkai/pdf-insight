@@ -10,7 +10,7 @@ export const SCHEMA_VERSION = '1.0';
 
 export const DOCUMENT_TYPES = ['faktura', 'umowa', 'oferta', 'raport', 'inne'] as const;
 
-export const WARNING_CODES = [
+const WARNING_CODES = [
   'NO_TEXT_PAGES',
   'OCR_USED',
   'PROMPT_INJECTION_SUSPECTED',
@@ -23,23 +23,23 @@ const pageNumber = z.int().min(1);
 const count = z.int().nonnegative();
 
 /** YYYY-MM-DD. Zod also checks the calendar, so 2026-02-30 is rejected. */
-export const isoDateSchema = z.iso.date();
+const isoDateSchema = z.iso.date();
 
 export const languageSchema = z.string().regex(/^[a-z]{2}$/, 'Expected an ISO 639-1 code');
-export const currencySchema = z.string().regex(/^[A-Z]{3}$/, 'Expected an ISO 4217 code');
+const currencySchema = z.string().regex(/^[A-Z]{3}$/, 'Expected an ISO 4217 code');
 
-export const amountSchema = z.object({
+const amountSchema = z.object({
   value: z.number(),
   currency: currencySchema,
   context: z.string(),
 });
 
-export const datedEventSchema = z.object({
+const datedEventSchema = z.object({
   date: isoDateSchema,
   context: z.string(),
 });
 
-export const warningSchema = z.object({
+const warningSchema = z.object({
   code: z.enum(WARNING_CODES),
   message: text,
   pages: z.array(pageNumber).optional(),
@@ -86,8 +86,4 @@ export const analysisResultSchema = z.object({
 });
 
 export type AnalysisResult = z.infer<typeof analysisResultSchema>;
-export type Amount = z.infer<typeof amountSchema>;
-export type DatedEvent = z.infer<typeof datedEventSchema>;
 export type Warning = z.infer<typeof warningSchema>;
-export type WarningCode = Warning['code'];
-export type DocumentType = AnalysisResult['document']['type'];
