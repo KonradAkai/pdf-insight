@@ -10,7 +10,7 @@
 @media (width >= 48rem) {
   .screen {
     grid-template-columns: minmax(0, 1fr) 15rem;
-    align-items: center;
+    align-items: start;
     column-gap: 4rem;
   }
 
@@ -27,4 +27,5 @@
 
 .privacy {
   max-width: 65ch;
+  text-wrap: pretty;
 }

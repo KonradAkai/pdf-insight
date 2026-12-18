@@ -6,6 +6,7 @@ import {
   formatDate,
   formatPages,
   formatSeconds,
+  formatTime,
   languageName,
 } from '../lib/format.ts';
 import { Button } from './Button.tsx';
@@ -36,7 +37,11 @@ export function ResultScreen({ result, durationMs, onReset }: Props) {
           <Fact name="Język">{languageName(document.language)}</Fact>
           <Fact name="Długość">{formatPages(document.pages)}</Fact>
           <Fact name="Plik">{document.fileName}</Fact>
-          {durationMs !== null && <Fact name="Gotowe w">{formatSeconds(durationMs)}</Fact>}
+          {durationMs === null ? (
+            <Fact name="Analiza z">{formatTime(meta.analyzedAt)}</Fact>
+          ) : (
+            <Fact name="Gotowe w">{formatSeconds(durationMs)}</Fact>
+          )}
           {meta.model === 'mock' && <Fact name="MOCK">przykładowe dane, bez AI</Fact>}
         </dl>
         <div className={styles.actions}>

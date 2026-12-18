@@ -7,7 +7,8 @@ export type State =
   | { status: 'idle' }
   | { status: 'reading'; fileName: string; startedAt: number }
   | { status: 'analyzing'; request: AnalyzeRequest; startedAt: number }
-  | { status: 'done'; result: AnalysisResult; durationMs: number }
+  /** durationMs is null for a result opened from the history. */
+  | { status: 'done'; result: AnalysisResult; durationMs: number | null }
   | { status: 'error'; code: AppErrorCode; request: AnalyzeRequest | null };
 
 /** "at" is the time of the event. The reducer stays pure, so it never reads the clock. */
@@ -15,6 +16,7 @@ export type Action =
   | { type: 'fileChosen'; fileName: string; at: number }
   | { type: 'textRead'; request: AnalyzeRequest }
   | { type: 'analyzed'; result: AnalysisResult; at: number }
+  | { type: 'opened'; result: AnalysisResult }
   | { type: 'failed'; code: AppErrorCode }
   | { type: 'retried'; at: number }
   | { type: 'reset' };
@@ -35,6 +37,9 @@ export function reducer(state: State, action: Action): State {
         result: action.result,
         durationMs: action.at - state.startedAt,
       };
+
+    case 'opened':
+      return { status: 'done', result: action.result, durationMs: null };
 
     case 'failed':
       return {

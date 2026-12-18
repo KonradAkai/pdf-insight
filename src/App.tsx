@@ -23,7 +23,7 @@ export function App() {
 
 /** One screen for every state of the analysis. */
 function Screen() {
-  const { state, start, retry, reset } = useAnalysis();
+  const { state, start, retry, open, reset } = useAnalysis();
   const [returning, setReturning] = useState(false);
 
   function goToStart() {
@@ -33,7 +33,7 @@ function Screen() {
 
   switch (state.status) {
     case 'idle':
-      return <StartScreen returning={returning} onFiles={start} />;
+      return <StartScreen returning={returning} onFiles={start} onOpen={open} />;
     case 'reading':
     case 'analyzing':
       return (

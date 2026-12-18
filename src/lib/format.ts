@@ -15,6 +15,13 @@ export function formatDate(date: string): string {
   );
 }
 
+/** Takes a moment in ISO format and writes it in the time zone of the user. */
+export function formatTime(moment: string): string {
+  return new Intl.DateTimeFormat('pl-PL', { dateStyle: 'long', timeStyle: 'short' }).format(
+    new Date(moment),
+  );
+}
+
 export function formatSeconds(milliseconds: number): string {
   const seconds = new Intl.NumberFormat('pl-PL', { maximumFractionDigits: 1 });
   return `${seconds.format(milliseconds / 1000)} s`;

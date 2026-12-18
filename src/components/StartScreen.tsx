@@ -1,3 +1,5 @@
+import type { AnalysisResult } from '../../shared/schema/result.ts';
+import { HistoryPanel } from './HistoryPanel.tsx';
 import { SamplePage } from './SamplePage.tsx';
 import { ScreenTitle } from './ScreenTitle.tsx';
 import styles from './StartScreen.module.css';
@@ -7,11 +9,12 @@ interface Props {
   /** The user came back here, so the heading takes the focus. Not when the page opens. */
   returning: boolean;
   onFiles: (files: File[]) => void;
+  onOpen: (result: AnalysisResult) => void;
 }
 
 const TITLE = 'Wgraj PDF, a dostaniesz streszczenie, kluczowe dane i plik JSON';
 
-export function StartScreen({ returning, onFiles }: Props) {
+export function StartScreen({ returning, onFiles, onOpen }: Props) {
   return (
     <div className={styles.screen}>
       <div className={styles.content}>
@@ -19,8 +22,10 @@ export function StartScreen({ returning, onFiles }: Props) {
         <UploadZone buttonText="Wybierz plik PDF" onFiles={onFiles} />
         <p className={styles.privacy}>
           Plik zostaje w Twojej przeglądarce. Do analizy wysyłamy tylko odczytany z niego tekst.
-          Przetwarza go Cloudflare Workers AI, a my go nie zapisujemy.
+          Przetwarza go Cloudflare Workers AI, a my go nie zapisujemy. Historia wyników jest tylko w
+          tej przeglądarce.
         </p>
+        <HistoryPanel onOpen={onOpen} />
       </div>
       <div className={styles.sample}>
         <SamplePage />

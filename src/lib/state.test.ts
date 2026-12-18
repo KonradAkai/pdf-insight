@@ -43,6 +43,14 @@ describe('reducer', () => {
     expect(reducer(failed, { type: 'retried', at: 1 })).toBe(failed);
   });
 
+  it('shows a result from the history without the time of the analysis', () => {
+    expect(run({ type: 'opened', result: validResult() })).toEqual({
+      status: 'done',
+      result: validResult(),
+      durationMs: null,
+    });
+  });
+
   it('ignores answers that come after a reset', () => {
     const idle = run(CHOSEN, READ, { type: 'reset' });
     expect(idle).toEqual({ status: 'idle' });

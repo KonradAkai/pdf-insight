@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { formatAmount, formatDate, formatPages, formatSeconds, languageName } from './format.ts';
+import {
+  formatAmount,
+  formatDate,
+  formatPages,
+  formatSeconds,
+  formatTime,
+  languageName,
+} from './format.ts';
 
 /** Intl uses non-breaking spaces. Ordinary ones are easier to read in tests. */
 const plain = (text: string) => text.replace(/[\u00a0\u202f]/g, ' ');
@@ -16,6 +23,11 @@ describe('Polish formatting', () => {
 
   it('writes dates with the name of the month', () => {
     expect(formatDate('2026-03-01')).toBe('1 marca 2026');
+  });
+
+  it('writes the time of an analysis with the day and the hour', () => {
+    const analyzedAt = new Date(2026, 11, 18, 21, 5).toISOString(); // local time
+    expect(formatTime(analyzedAt)).toBe('18 grudnia 2026 21:05');
   });
 
   it('writes the duration in seconds', () => {

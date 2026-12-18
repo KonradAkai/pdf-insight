@@ -1,7 +1,9 @@
 import { useReducer, useRef } from 'react';
 import type { AnalyzeRequest } from '../../shared/schema/api.ts';
+import type { AnalysisResult } from '../../shared/schema/result.ts';
 import { requestAnalysis } from '../api/client.ts';
 import { AppError } from '../api/errors.ts';
+import { saveToHistory } from './history.ts';
 import { readPdf } from './pdf/read.ts';
 import { reducer, type Action } from './state.ts';
 
@@ -24,6 +26,7 @@ export function useAnalysis() {
       const request = await getRequest();
       report({ type: 'textRead', request });
       const result = await requestAnalysis(request, signal);
+      saveToHistory(result);
       report({ type: 'analyzed', result, at: Date.now() });
     } catch (error) {
       report({ type: 'failed', code: error instanceof AppError ? error.code : 'INTERNAL' });
@@ -48,10 +51,15 @@ export function useAnalysis() {
     void run(() => Promise.resolve(request));
   }
 
+  /** Shows a saved result without asking the model again. */
+  function open(result: AnalysisResult): void {
+    dispatch({ type: 'opened', result });
+  }
+
   function reset(): void {
     running.current?.abort();
     dispatch({ type: 'reset' });
   }
 
-  return { state, start, retry, reset };
+  return { state, start, retry, open, reset };
 }
