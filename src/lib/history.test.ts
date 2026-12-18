@@ -57,14 +57,13 @@ describe('history', () => {
 describe('history changed outside of the app', () => {
   it('skips broken items and keeps the correct ones', () => {
     saveToHistory(resultOf('a.pdf'));
-    const stored = JSON.parse(localStorage.getItem(KEY) ?? '') as { items: unknown[] };
-    const [item] = stored.items as { result: object }[];
-    stored.items = [{ ...item, result: { ...item?.result, summary: 5 } }, item, 'nonsense'];
-    localStorage.setItem(KEY, JSON.stringify(stored));
+    const [item] = JSON.parse(localStorage.getItem(KEY) ?? '') as { result: object }[];
+    const broken = { ...item, result: { ...item?.result, summary: 5 } };
+    localStorage.setItem(KEY, JSON.stringify([broken, item, 'nonsense']));
     expect(fileNames()).toEqual(['a.pdf']);
   });
 
-  it.each(['', 'not JSON', 'null', '[]', '{"version":2,"items":[]}'])(
+  it.each(['', 'not JSON', 'null', '[]', '{"items":[]}'])(
     'reads %j as an empty history',
     (content) => {
       vi.stubGlobal('localStorage', fakeStorage({ [KEY]: content }));
