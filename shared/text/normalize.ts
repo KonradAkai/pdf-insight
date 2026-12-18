@@ -14,8 +14,8 @@ export function normalizeText(text: string): string {
 const EDGE_LINES = 2;
 
 /**
- * Removes headers and footers: lines from the edge of a page repeated on most pages.
- * The first page keeps them, because they can hold a company name or a document number.
+ * Removes headers and footers: lines at the edge of a page that are repeated on most pages.
+ * Each of them stays where it is for the first time: it can hold a company name or a number.
  */
 export function removeRepeatedLines<Page extends { page: number; text: string }>(
   pages: Page[],
@@ -24,22 +24,28 @@ export function removeRepeatedLines<Page extends { page: number; text: string }>
 
   const pagesWithLine = new Map<string, number>();
   for (const { page, text } of pages) {
-    const lines = text.split('\n');
-    const edges = [...lines.slice(0, EDGE_LINES), ...lines.slice(-EDGE_LINES)];
+    const edges = text.split('\n').filter((_, index, lines) => isEdge(index, lines.length));
     for (const line of new Set(edges.map((edge) => maskPageNumber(edge, page)))) {
       pagesWithLine.set(line, (pagesWithLine.get(line) ?? 0) + 1);
     }
   }
 
-  return pages.map((current, index) => {
-    if (index === 0) return current;
-    const lines = current.text.split('\n').filter((line) => {
-      const count = pagesWithLine.get(maskPageNumber(line, current.page)) ?? 0;
-      return line === '' || count <= pages.length / 2;
+  const shown = new Set<string>();
+  return pages.map((current) => {
+    const lines = current.text.split('\n').filter((line, index, all) => {
+      if (!isEdge(index, all.length)) return true;
+      const masked = maskPageNumber(line, current.page);
+      const isRepeated = (pagesWithLine.get(masked) ?? 0) > pages.length / 2;
+      const isFirst = !shown.has(masked);
+      shown.add(masked);
+      return !isRepeated || isFirst;
     });
     return { ...current, text: lines.join('\n') };
   });
 }
+
+const isEdge = (index: number, lineCount: number) =>
+  index < EDGE_LINES || index >= lineCount - EDGE_LINES;
 
 /**
  * "Wersja 2.0, strona 2 z 9" on page 2 -> "Wersja 2.0, strona # z 9", so all footers look the same.

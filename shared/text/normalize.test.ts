@@ -30,6 +30,20 @@ describe('removeRepeatedLines', () => {
     expect(texts).toEqual([pages[0]?.text, 'Czynsz', 'Kaucja', 'Podpisy']);
   });
 
+  it('keeps them on the second page when the first one is a cover without them', () => {
+    const cover = { page: 1, text: 'OFERTA' };
+    const pages = [cover, page(2, 'Zakres'), page(3, 'Cena'), page(4, 'Terminy')];
+    const texts = removeRepeatedLines(pages).map(({ text }) => text);
+    expect(texts).toEqual(['OFERTA', pages[1]?.text, 'Cena', 'Terminy']);
+  });
+
+  it('removes lines only from the edges of a page', () => {
+    const company = 'Alfa sp. z o.o., umowa 7/2026';
+    const body = `Strony\nWynajmujący:\n${company}\nNajemca:\nBeta S.A.`;
+    const pages = [page(1, 'Najem'), page(2, body), page(3, 'Kaucja')];
+    expect(removeRepeatedLines(pages)[1]?.text).toBe(body);
+  });
+
   it('keeps similar lines with different numbers, because they can be real data', () => {
     const pages = [100, 200, 300].map((total, index) => ({
       page: index + 1,
