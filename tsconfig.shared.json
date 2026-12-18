@@ -1,0 +1,11 @@
+{
+  // Code used by both the browser and the Worker: neither DOM nor Node types are available here.
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.shared.tsbuildinfo",
+    "lib": ["ES2023"],
+    "types": []
+  },
+  "include": ["shared"],
+  "exclude": ["**/*.test.ts"]
+}
