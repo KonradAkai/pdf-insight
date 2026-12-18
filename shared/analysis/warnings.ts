@@ -36,7 +36,7 @@ export function injectionWarning(instructions: FoundInstruction[]): Warning {
 export function ungroundedWarning(values: string[]): Warning {
   return {
     code: 'UNGROUNDED_REMOVED',
-    message: `Usunęliśmy z wyniku wartości, których nie ma w tekście dokumentu: ${values.join(', ')}.`,
+    message: `Usunęliśmy z wyniku wartości, których nie udało się potwierdzić w tekście dokumentu: ${values.join(', ')}.`,
   };
 }
 

@@ -139,7 +139,7 @@ function Section({ title, isEmpty = false, children }: SectionProps) {
   return (
     <section className={styles.section}>
       <h2>{title}</h2>
-      {isEmpty ? <p className={styles.empty}>Brak w dokumencie</p> : children}
+      {isEmpty ? <p className={styles.empty}>Nie znaleziono</p> : children}
     </section>
   );
 }
