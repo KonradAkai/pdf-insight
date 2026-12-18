@@ -18,7 +18,9 @@
     "test": "vitest run",
     "prepare": "git config core.hooksPath .githooks || exit 0",
     "dev:api:mock": "wrangler dev --local --var AI_MODE:mock",
-    "deploy:api": "wrangler deploy --var VERSION:$(git rev-parse --short HEAD)"
+    "deploy:api": "wrangler deploy --var VERSION:$(git rev-parse --short HEAD)",
+    "eval": "node scripts/eval.ts",
+    "bench": "node scripts/bench-models.ts"
   },
   "overrides": {
     "eslint-plugin-jsx-a11y": {
@@ -45,7 +47,6 @@
     "eslint-plugin-react-refresh": "^0.5.8",
     "globals": "^17.15.0",
     "prettier": "^3.10.3",
-    "tsx": "^4.23.16",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.76.0",
     "vite": "^8.4.4",
