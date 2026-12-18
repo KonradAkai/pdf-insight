@@ -4,8 +4,6 @@ Wgrywasz PDF i dostajesz streszczenie, kluczowe dane i plik JSON.
 
 **Demo:** https://konradakai.github.io/pdf-insight/
 
-> Projekt w budowie: strona jest opublikowana, a API czeka na wdrożenie.
-
 - Streszczenie i najważniejsze punkty w języku dokumentu, polskim, angielskim i innych.
 - Osoby, organizacje, kwoty i daty w uporządkowanej formie, do pobrania jako JSON o stałym schemacie.
 - Każda kwota i data jest sprawdzana w tekście dokumentu. Czego tam nie ma, tego nie ma w wyniku.
@@ -27,9 +25,13 @@ sequenceDiagram
   P->>W: POST /api/analyze, tekst stron
   W->>W: origin, limit żądań, rozmiar, schemat
   W->>W: czyści tekst, wycina instrukcje dla AI
-  W->>M: prompt
-  M-->>W: odpowiedź JSON
-  W->>W: walidacja, weryfikacja kwot i dat
+  par opis całego dokumentu
+    W->>M: streszczenie, punkty, osoby, firmy
+  and kwoty i daty, osobno z każdej części tekstu
+    W->>M: kwoty, daty, podejrzane polecenia
+  end
+  M-->>W: odpowiedzi JSON
+  W->>W: walidacja, łączenie, weryfikacja kwot i dat
   W-->>P: wynik i ostrzeżenia
   P->>P: ponowna walidacja, widok, historia
 ```
@@ -45,7 +47,7 @@ Model opisuje treść, a kod odpowiada za resztę: nazwę pliku, liczbę stron, 
 | Jeden schemat Zod w `shared/`           | Osobne typy frontu i API               | Z tego samego schematu powstają typy, walidacja odpowiedzi modelu, API i historii.                           |
 | Weryfikacja kwot i dat w kodzie         | Zaufanie do modelu                     | Model może wymyślić liczbę. Kod szuka jej w dokumencie i usuwa, gdy jej nie znajdzie.                        |
 | Instrukcje dla AI wycinane z tekstu     | Sama prośba w prompcie                 | Model nie może posłuchać polecenia, którego nie widzi.                                                       |
-| Długi dokument w częściach, równolegle  | Jedno długie wywołanie                 | Czas nie rośnie razem z długością. Listy łączy kod, a model tylko streszczenia.                              |
+| Kilka krótkich pytań naraz              | Jedno długie pytanie                   | Czas zależy od długości odpowiedzi. Opis powstaje z całości, kwoty i daty z części tekstu, a łączy je kod.   |
 | Bez bazy danych i pamięci podręcznej    | Zapis wyników na serwerze              | To cudze dokumenty. Historia jest tylko w przeglądarce użytkownika.                                          |
 | React bez routera i bibliotek stanu     | Next.js, Redux                         | Jedna strona i pięć stanów opisanych jednym reducerem.                                                       |
 
@@ -101,11 +103,11 @@ Do Cloudflare Workers AI trafia tekst dokumentu, a ze stron bez tekstu ich obraz
     "schemaVersion": "1.0",
     "model": "@cf/google/gemma-4-26b-a4b-it",
     "analyzedAt": "2026-12-18T20:00:00.000Z",
-    "durationMs": 9800,
+    "durationMs": 8200,
     "chunks": 1,
     "ocrPages": [3],
     "truncated": false,
-    "usage": { "calls": 1, "inputTokens": 8000, "outputTokens": 1500, "neurons": 113.6 }
+    "usage": { "calls": 2, "inputTokens": 3400, "outputTokens": 620, "neurons": 47.8 }
   }
 }
 ```
@@ -113,7 +115,7 @@ Do Cloudflare Workers AI trafia tekst dokumentu, a ze stron bez tekstu ich obraz
 Pełny schemat jest w [`shared/schema/result.ts`](shared/schema/result.ts). Dwa pola są dodatkiem:
 
 - `warnings` mówi, czego wynik nie obejmuje: strony bez tekstu, odczytane skany, wycięte polecenia, usunięte wartości, ucięty tekst;
-- `meta` zawiera model, czas, liczbę części dokumentu i koszt w neuronach (jednostkach Workers AI).
+- `meta` zawiera model, czas, liczbę części tekstu i koszt w neuronach (jednostkach Workers AI).
 
 ## Uruchomienie lokalne
 
