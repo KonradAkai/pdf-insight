@@ -67,11 +67,11 @@ describe('what the schemas repair without asking again', () => {
 
   it('reads amounts given as text and currency names', () => {
     const amounts = [
-      { value: '184 500,00', currency: 'zł', context: 'wynagrodzenie' },
+      { value: '148 200,00', currency: 'zł', context: 'wynagrodzenie' },
       { value: '40', currency: '€', context: 'rekompensata' },
     ];
     expect(parse(response({ amounts })).amounts).toEqual([
-      { value: 184500, currency: 'PLN', context: 'wynagrodzenie' },
+      { value: 148200, currency: 'PLN', context: 'wynagrodzenie' },
       { value: 40, currency: 'EUR', context: 'rekompensata' },
     ]);
   });
@@ -80,23 +80,23 @@ describe('what the schemas repair without asking again', () => {
     const amounts = [
       { value: 'według cennika', currency: 'PLN', context: 'prace dodatkowe' },
       { value: 30, currency: '%', context: 'zaliczka' },
-      { value: 240, currency: 'PLN', context: 'stawka' },
+      { value: 210, currency: 'PLN', context: 'stawka' },
       'nie obiekt',
     ];
     expect(parse(response({ amounts })).amounts).toEqual([
-      { value: 240, currency: 'PLN', context: 'stawka' },
+      { value: 210, currency: 'PLN', context: 'stawka' },
     ]);
   });
 
   it('converts dates to ISO and drops those without a full day', () => {
     const dates = [
-      { date: '12.03.2026', context: 'zawarcie umowy' },
+      { date: '11.05.2026', context: 'zawarcie umowy' },
       { date: '2027-Q1', context: 'drugi etap' },
       { date: '2027-02', context: 'miesiąc bez dnia' },
       { date: '2026-02-30', context: 'nie istnieje' },
     ];
     expect(parse(response({ dates })).dates).toEqual([
-      { date: '2026-03-12', context: 'zawarcie umowy' },
+      { date: '2026-05-11', context: 'zawarcie umowy' },
     ]);
   });
 

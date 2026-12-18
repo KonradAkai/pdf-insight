@@ -38,7 +38,7 @@ describe('analysisResultSchema', () => {
     expect(accepts(result)).toBe(false);
   });
 
-  it.each(['2026-02-30', '2025-02-29', '2026-13-01', '12.03.2026', '2026-3-1', ''])(
+  it.each(['2026-02-30', '2025-02-29', '2026-13-01', '11.05.2026', '2026-3-1', ''])(
     'rejects "%s" as a date',
     (date) => {
       const result = validResult();

@@ -14,9 +14,9 @@ const plain = (text: string) => text.replace(/[\u00a0\u202f]/g, ' ');
 
 describe('Polish formatting', () => {
   it.each([
-    [184500, 'PLN', '184 500,00 zł'],
-    [2150, 'EUR', '2 150,00 €'],
-    [890, 'USD', '890,00 USD'],
+    [148200, 'PLN', '148 200,00 zł'],
+    [2350, 'EUR', '2 350,00 €'],
+    [790, 'USD', '790,00 USD'],
     [-12.5, 'PLN', '-12,50 zł'],
     [0.7345, 'PLN', '0,7345 zł'], // a price of one kilowatt hour must not be rounded
   ])('writes %d %s as "%s"', (value, currency, expected) => {
@@ -47,8 +47,8 @@ describe('Polish formatting', () => {
   });
 
   it.each([
-    ['czynsz 12 300,00 zł netto', 'czynsz 12\u00a0300,00\u00a0zł netto'],
-    ['od 1 kwietnia 2026 r. do maja', 'od 1\u00a0kwietnia 2026\u00a0r. do maja'],
+    ['czynsz 13 400,00 zł netto', 'czynsz 13\u00a0400,00\u00a0zł netto'],
+    ['od 1 sierpnia 2026 r. do maja', 'od 1\u00a0sierpnia 2026\u00a0r. do maja'],
     ['bez liczb', 'bez liczb'],
   ])('keeps the numbers of "%s" from breaking between lines', (text, expected) => {
     expect(keepNumbersWhole(text)).toBe(expected);

@@ -13,7 +13,7 @@ const MIN_PLAIN_AMOUNT = 100;
 
 /**
  * Dates, numbers with their separators, names like "Q4", words and currency signs. Punctuation and
- * missing spaces do not matter: "95 zł/h", "12.03.2026r.", "$1.2M", "Gdynia,04.05.2026".
+ * missing spaces do not matter: "95 zł/h", "11.05.2026r.", "$1.2M", "Gdynia,04.05.2026".
  */
 const WORD = /\d{4}-\d{2}-\d{2}|\d{1,2}-\d{1,2}-\d{2,4}|\d+(?:[.,/]\d+)*%?|\p{L}\d+|\p{L}+|[$€£]/gu;
 /** "10-20 zł" or "10 – 20 zł", but not "etap 1 – 500 zł" or the date "2026-05-04 r." */
@@ -78,7 +78,7 @@ function collectAmounts(words: string[]) {
     // "6,459 zł" is six thousand in English and a price per litre in Polish, so both count.
     if (/^\d{1,3}[.,]\d{3}$/.test(word)) money.add(Number(word.replace(',', '.')));
     const currencyBefore = normalizeCurrency(words[index - 1] ?? '') !== null;
-    // "184", "184 500,00", "184 500,00 zł": grow the candidate as long as it is still one amount.
+    // "148", "148 200,00", "148 200,00 zł": grow the candidate as long as it is still one amount.
     for (let length = 1; length <= MAX_AMOUNT_WORDS; length++) {
       const candidate = words.slice(index, index + length).join(' ');
       const value = parseAmount(candidate);
@@ -121,7 +121,7 @@ function collectDates(words: string[]) {
     if (yearAt === -1) return;
     const year = Number(next[yearAt]);
     const between = next.slice(0, yearAt);
-    // "1 12 1,5 h luty 2026" is a row of a table: only another day may stand in between.
+    // "1 14 2,5 h czerwiec 2026" is a row of a table: only another day may stand in between.
     if (between.some((candidate) => /\d/.test(candidate) && !DAY.test(candidate))) return;
 
     // The month is between the day and the year or, in English, just before the day.

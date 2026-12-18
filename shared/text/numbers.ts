@@ -1,4 +1,4 @@
-/** Reads money amounts written the Polish ("184 500,00 zł") or the English ("$184,500.00") way. */
+/** Reads money amounts written the Polish ("148 200,00 zł") or the English ("$148,200.00") way. */
 
 const CURRENCY_NAMES: Record<string, string> = {
   zł: 'PLN',
@@ -21,10 +21,10 @@ const MAGNITUDES: [RegExp, number][] = [
   [/^(?:bn|mld|miliard\p{L}*|billion|mrd)\.?$/u, 1e9],
 ];
 
-/** An optional word, one number, up to two optional words: "4,2 mln zł", "$1,200.50", "-300 zł". */
+/** An optional word, one number, up to two optional words: "3,7 mln zł", "$1,200.50", "-300 zł". */
 const AMOUNT = /^(-?)([^\d\s-]*) ?(-?)(\d(?:[\d .,]*\d)?) ?([^\d\s]*) ?([^\d\s]*)$/;
 
-/** "184 500,00", "1.234.567,89", "184,500.00": one repeated separator, then a different decimal one. */
+/** "148 200,00", "1.234.567,89", "148,200.00": one repeated separator, then a different decimal one. */
 const GROUPED_DIGITS = /^[1-9]\d{0,2}([ .,])\d{3}(?:\1\d{3})*(?:(?!\1)[.,]\d{1,2})?$/;
 const PLAIN_DIGITS = /^\d+(?:[.,]\d+)?$/;
 

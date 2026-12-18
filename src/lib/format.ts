@@ -5,7 +5,7 @@ export function formatAmount(value: number, currency: string): string {
     style: 'currency',
     currency,
     maximumFractionDigits: 4, // unit prices such as "0,7345 zł" are not rounded
-    useGrouping: 'always', // "2 150,00", by default Polish groups only from 10 000
+    useGrouping: 'always', // "2 350,00", by default Polish groups only from 10 000
   }).format(value);
 }
 
@@ -28,7 +28,7 @@ export function formatSeconds(milliseconds: number): string {
   return `${seconds.format(milliseconds / 1000)} s`;
 }
 
-/** A number stays in one line with the word after it, so "12 300,00 zł" never reads as "12". */
+/** A number stays in one line with the word after it, so "13 400,00 zł" never reads as "13". */
 export function keepNumbersWhole(text: string): string {
   return text.replace(/(\d) /g, '$1\u00a0'); // a non-breaking space
 }

@@ -5,7 +5,7 @@ describe('normalizeText', () => {
   it.each([
     ['ligatures', 'o\uFB01cer', 'oficer'],
     ['non-breaking spaces', '4\u00a0500,00\u202fzł', '4 500,00 zł'],
-    ['non-breaking hyphens', 'Go\u2011live', 'Go-live'],
+    ['non-breaking hyphens', 'e\u2011mail', 'e-mail'],
     ['soft hyphens', 'wypo\u00adwiedzenie', 'wypowiedzenie'],
     ['zero-width characters', 'zig\u200bnoruj', 'zignoruj'],
     ['repeated spaces', 'Razem   4 500,00 ', 'Razem 4 500,00'],

@@ -41,8 +41,8 @@ export function parseDate(input: string): string | null {
     .replace(/\s+/g, ' ')
     .trim()
     .toLowerCase()
-    .replace(/^\p{L}+, /u, '') // "wtorek, 24 lutego 2026"
-    .replace(/ (?:r\.?|roku)$/, ''); // "12.03.2026 r."
+    .replace(/^\p{L}+, /u, '') // "środa, 17 czerwca 2026"
+    .replace(/ (?:r\.?|roku)$/, ''); // "11.05.2026 r."
 
   let match = ISO.exec(text);
   if (match) return toIsoDate(Number(match[1]), Number(match[2]), Number(match[3]));

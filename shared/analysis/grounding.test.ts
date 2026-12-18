@@ -6,14 +6,14 @@ describe('hasAmount', () => {
     ['czynsz 4 500,00 zł netto', 4500],
     ['kaucja: 9\u00a0000,50 zł.', 9000.5],
     ['łącznie 295\n200,00 zł', 295200], // broken by the end of a line
-    ['(opłata 2 150 EUR)', 2150],
-    ['a total of €12,300.50, net', 12300.5],
-    ['USD 890 per month', 890],
+    ['(opłata 2 350 EUR)', 2350],
+    ['a total of €13,400.50, net', 13400.5],
+    ['USD 790 per month', 790],
     ['obrót 4,2\nmln zł', 4200000],
     ['ein Umsatz von 1,2 Mio. € im Jahr', 1200000],
     ['korekta −300,00 zł', -300],
     ['korekta −300,00 zł', 300],
-    ['Razem 184 500,00', 184500], // a table cell without a currency
+    ['Razem 148 200,00', 148200], // a table cell without a currency
     ['Licencja 2 500 1 000', 500], // neighbouring cells: 2 pcs, 500 each, 1 000 in total
     ['Licencja 2 500 1 000', 1000],
     ['stawka 95 zł/h netto', 95], // a unit glued to the currency
@@ -40,13 +40,13 @@ describe('hasAmount', () => {
     ['wzrost o 150%', 150],
     ['umowa nr 250/2026', 250],
     ['etap 1 – 500 zł', 1], // a dash after a number, not a range
-    ['zapłata do 12.03.2026 r.', 2026],
+    ['zapłata do 11.05.2026 r.', 2026],
   ])('does not accept an amount that is not in %j', (text, value) => {
     expect(indexText(text).hasAmount(value)).toBe(false);
   });
 
   it('accepts a small whole number only as money, because "1" is in every document', () => {
-    expect(indexText('§ 1. Definicje, strona 1 z 12').hasAmount(1)).toBe(false);
+    expect(indexText('§ 1. Definicje, strona 1 z 14').hasAmount(1)).toBe(false);
     expect(indexText('opłata 1 zł').hasAmount(1)).toBe(true);
     expect(indexText('opłata 1,00').hasAmount(1)).toBe(true);
     expect(indexText('rekompensata EUR 40').hasAmount(40)).toBe(true);
@@ -55,21 +55,21 @@ describe('hasAmount', () => {
 
 describe('hasDate', () => {
   it.each([
-    ['zawarta 12.03.2026 r. w Gdyni', '2026-03-12'],
-    ['od 1 kwietnia 2026 r.', '2026-04-01'],
+    ['zawarta 11.05.2026 r. w Gdyni', '2026-05-11'],
+    ['od 1 sierpnia 2026 r.', '2026-08-01'],
     ['do 31\ngrudnia 2025 r.', '2025-12-31'],
-    ['(wtorek, 24 lutego 2026)', '2026-02-24'],
-    ['dated March 12, 2026.', '2026-03-12'],
-    ['issued on 2026-03-12', '2026-03-12'],
+    ['(środa, 17 czerwca 2026)', '2026-06-17'],
+    ['dated May 11, 2026.', '2026-05-11'],
+    ['issued on 2026-05-11', '2026-05-11'],
     ['w dniach 3–5 maja 2026 r.', '2026-05-03'],
     ['od 1 do 31 maja 2026 r.', '2026-05-01'],
     ['od 1 do 31 maja 2026 r.', '2026-05-31'],
     ['od 3 kwietnia do 5 maja 2026 r.', '2026-04-03'],
-    ['data: 12.03.26', '2026-03-12'],
-    ['due 03/12/2026', '2026-03-12'], // month first, as in the USA
-    ['due 03/12/2026', '2026-12-03'],
-    ['z dnia 12.03.2026r. w Gdyni', '2026-03-12'], // no space before "r."
-    ['z dnia 12 marca 2026roku', '2026-03-12'],
+    ['data: 11.05.26', '2026-05-11'],
+    ['due 05/11/2026', '2026-05-11'], // month first, as in the USA
+    ['due 05/11/2026', '2026-11-05'],
+    ['z dnia 11.05.2026r. w Gdyni', '2026-05-11'], // no space before "r."
+    ['z dnia 11 maja 2026roku', '2026-05-11'],
     ['okres 01.05.2026-31.05.2026', '2026-05-01'],
     ['okres 01.05.2026-31.05.2026', '2026-05-31'],
     ['okres 01.05-31.05.2026', '2026-05-01'], // the year stands only in the second date
@@ -85,10 +85,10 @@ describe('hasDate', () => {
   });
 
   it.each([
-    ['zawarta 12.03.2026 r.', '2026-04-12'],
-    ['zawarta 12.03.2026 r.', '2026-12-03'],
-    ['od 1 kwietnia 2026 r.', '2026-05-01'],
-    ['dated March 12, 2026', '2026-04-12'],
+    ['zawarta 11.05.2026 r.', '2026-06-11'],
+    ['zawarta 11.05.2026 r.', '2026-11-05'],
+    ['od 1 sierpnia 2026 r.', '2026-09-01'],
+    ['dated May 11, 2026', '2026-06-11'],
     ['w 2026 r. w ciągu 14 dni', '2026-03-14'],
     ['wyniki za Q4 2025', '2025-10-04'],
   ])('does not accept a date that is not in %j', (text, date) => {
@@ -96,11 +96,11 @@ describe('hasDate', () => {
   });
 
   it('checks only the day and the year when the month name is in another language', () => {
-    const index = indexText('Vertrag vom 12. März 2026, firmado el 5 de mayo de 2026');
-    expect(index.hasDate('2026-03-12')).toBe(true);
+    const index = indexText('Vertrag vom 14. März 2026, firmado el 5 de mayo de 2026');
+    expect(index.hasDate('2026-03-14')).toBe(true);
     expect(index.hasDate('2026-05-05')).toBe(true);
     expect(index.hasDate('2026-03-13')).toBe(false);
-    expect(index.hasDate('2025-03-12')).toBe(false);
+    expect(index.hasDate('2025-03-14')).toBe(false);
   });
 
   it('accepts both ends of a range in another language', () => {
@@ -110,8 +110,8 @@ describe('hasDate', () => {
   });
 
   it('does not take a number from a table row for the day of the next month', () => {
-    const index = indexText('styczeń 2026 99,95% 0 1 12 1,5 h\nluty 2026 99,80% 0 2 9 2,1 h');
-    expect(index.hasDate('2026-01-01')).toBe(false);
-    expect(index.hasDate('2026-02-01')).toBe(false);
+    const index = indexText('maj 2026 98,40% 0 1 14 2,5 h\nczerwiec 2026 98,70% 0 2 8 3,1 h');
+    expect(index.hasDate('2026-05-01')).toBe(false);
+    expect(index.hasDate('2026-06-01')).toBe(false);
   });
 });
