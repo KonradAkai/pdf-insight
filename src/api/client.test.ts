@@ -21,6 +21,7 @@ function answerWith(body: unknown, status = 200) {
 
 afterEach(() => {
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 describe('requestAnalysis', () => {
@@ -44,6 +45,12 @@ describe('requestAnalysis', () => {
   ])('rejects %s', async (_name, body, status, code = 'RESPONSE_INVALID') => {
     answerWith(body, status);
     await expect(analyze()).rejects.toMatchObject({ code });
+  });
+
+  it('works in Safari before 17.4, which cannot join two signals', async () => {
+    vi.stubGlobal('AbortSignal', {}); // no AbortSignal.any
+    answerWith(validResult());
+    await expect(analyze()).resolves.toEqual(validResult());
   });
 
   it.each([

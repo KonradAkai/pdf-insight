@@ -5,8 +5,8 @@ import type { Warning } from '../schema/result.ts';
 export function noTextPagesWarning(pages: number[]): Warning {
   const message =
     pages.length === 1
-      ? `Strona ${listPages(pages)} nie zawiera tekstu (to prawdopodobnie skan), więc nie ma jej w analizie.`
-      : `Strony ${listPages(pages)} nie zawierają tekstu (to prawdopodobnie skany), więc nie ma ich w analizie.`;
+      ? `Strona ${listPages(pages)} nie zawiera tekstu (to prawdopodobnie skan) i nie została odczytana, więc nie ma jej w analizie.`
+      : `Strony ${listPages(pages)} nie zawierają tekstu (to prawdopodobnie skany) i nie zostały odczytane, więc nie ma ich w analizie.`;
   return { code: 'NO_TEXT_PAGES', message, pages };
 }
 

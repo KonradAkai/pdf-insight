@@ -60,7 +60,7 @@ async function post(path: string, data: unknown, signal: AbortSignal) {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(data),
-      signal: AbortSignal.any([signal, AbortSignal.timeout(TIMEOUT_MS)]),
+      signal: withTimeout(signal),
     });
     const text = await response.text();
     return { ok: response.ok, body: parseJson(text) };
@@ -68,6 +68,12 @@ async function post(path: string, data: unknown, signal: AbortSignal) {
     const timedOut = error instanceof DOMException && error.name === 'TimeoutError';
     throw new AppError(timedOut ? 'AI_TIMEOUT' : 'NETWORK', { cause: error });
   }
+}
+
+/** Safari before 17.4 cannot join two signals. There only the user can stop a request. */
+function withTimeout(signal: AbortSignal): AbortSignal {
+  if (!('any' in AbortSignal)) return signal;
+  return AbortSignal.any([signal, AbortSignal.timeout(TIMEOUT_MS)]);
 }
 
 /** undefined stands for a body that is not JSON. It never matches a schema. */
