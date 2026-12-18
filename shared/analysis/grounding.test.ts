@@ -16,6 +16,19 @@ describe('hasAmount', () => {
     ['Razem 184 500,00', 184500], // a table cell without a currency
     ['Licencja 2 500 1 000', 500], // neighbouring cells: 2 pcs, 500 each, 1 000 in total
     ['Licencja 2 500 1 000', 1000],
+    ['stawka 95 zł/h netto', 95], // a unit glued to the currency
+    ['only $29/month per user', 29],
+    ['Cena 4.500,00zł/mc', 4500],
+    ['opłata 50 zł+VAT', 50],
+    ['kapitał 5 milionów złotych', 5000000],
+    ['revenue of $1.2M in 2025', 1200000],
+    ['stawka 10-20 zł za sztukę', 10], // both ends of a range
+    ['stawka 10-20 zł za sztukę', 20],
+    ['budżet 1 000 – 2 000 zł', 1000],
+    ['widełki 5.000-10.000 EUR', 5000],
+    ['widełki 5.000-10.000 EUR', 10000],
+    ['olej 6,459 zł/l', 6.459], // a unit price with three decimals
+    ["Total CHF 1'234.50", 1234.5],
   ])('finds the amount in %j', (text, value) => {
     expect(indexText(text).hasAmount(value)).toBe(true);
   });
@@ -24,6 +37,9 @@ describe('hasAmount', () => {
     ['czynsz 4 500,00 zł', 4600],
     ['czynsz 4 500,50 zł', 4500],
     ['premia 15% ceny', 15],
+    ['wzrost o 150%', 150],
+    ['umowa nr 250/2026', 250],
+    ['etap 1 – 500 zł', 1], // a dash after a number, not a range
     ['zapłata do 12.03.2026 r.', 2026],
   ])('does not accept an amount that is not in %j', (text, value) => {
     expect(indexText(text).hasAmount(value)).toBe(false);
@@ -52,6 +68,18 @@ describe('hasDate', () => {
     ['data: 12.03.26', '2026-03-12'],
     ['due 03/12/2026', '2026-03-12'], // month first, as in the USA
     ['due 03/12/2026', '2026-12-03'],
+    ['z dnia 12.03.2026r. w Gdyni', '2026-03-12'], // no space before "r."
+    ['z dnia 12 marca 2026roku', '2026-03-12'],
+    ['okres 01.05.2026-31.05.2026', '2026-05-01'],
+    ['okres 01.05.2026-31.05.2026', '2026-05-31'],
+    ['okres 01.05-31.05.2026', '2026-05-01'], // the year stands only in the second date
+    ['od 01.05 do 31.05.2026 r.', '2026-05-01'],
+    ['Warszawa,04.05.2026', '2026-05-04'],
+    ['podpisano 2026-05-04T10:15:00Z', '2026-05-04'],
+    ['data: 2026/05/04', '2026-05-04'],
+    ['from April 3 to May 5, 2026', '2026-04-03'],
+    ['from April 3 to May 5, 2026', '2026-05-05'],
+    ['w dniach 30 kwietnia, 3 maja 2026 r.', '2026-05-03'],
   ])('finds the date in %j', (text, date) => {
     expect(indexText(text).hasDate(date)).toBe(true);
   });
@@ -62,6 +90,7 @@ describe('hasDate', () => {
     ['od 1 kwietnia 2026 r.', '2026-05-01'],
     ['dated March 12, 2026', '2026-04-12'],
     ['w 2026 r. w ciągu 14 dni', '2026-03-14'],
+    ['wyniki za Q4 2025', '2025-10-04'],
   ])('does not accept a date that is not in %j', (text, date) => {
     expect(indexText(text).hasDate(date)).toBe(false);
   });

@@ -1,17 +1,29 @@
 import type { AiResponse } from '../schema/ai.ts';
-import { monthNumber, parseDate, toIsoDate } from '../text/dates.ts';
+import { monthNumber, toIsoDate } from '../text/dates.ts';
 import { normalizeCurrency, parseAmount } from '../text/numbers.ts';
 
 /** "1 234 567 890,00 zł" has five words. */
 const MAX_AMOUNT_WORDS = 5;
+/** What can follow in the same amount: three more digits, a word like "mln" or a currency. */
+const AMOUNT_PART = /^(?:\d{3}(?:[.,]\d+)?|\D+)$/;
 /** "3 kwietnia do 5 maja 2026": the year may stand up to five words after the day. */
 const MAX_WORDS_TO_YEAR = 5;
 /** Smaller whole numbers are in every document: paragraphs, pages, quantities. */
 const MIN_PLAIN_AMOUNT = 100;
 
-const DAY = /^(\d{1,2})(?:st|nd|rd|th)?$/;
+/**
+ * Dates, numbers with their separators, names like "Q4", words and currency signs. Punctuation and
+ * missing spaces do not matter: "95 zł/h", "12.03.2026r.", "$1.2M", "Gdynia,04.05.2026".
+ */
+const WORD = /\d{4}-\d{2}-\d{2}|\d{1,2}-\d{1,2}-\d{2,4}|\d+(?:[.,/]\d+)*%?|\p{L}\d+|\p{L}+|[$€£]/gu;
+/** "10-20 zł" or "10 – 20 zł", but not "etap 1 – 500 zł" or the date "2026-05-04 r." */
+const RANGE = /(?<=\d)(?<!-\d+)(?:[-–—]|(?<=\d\d) [-–—] )(?=[\d., ]*\d ?(\p{L}+|[$€£]))/gu;
+
+const DAY = /^\d{1,2}$/;
 const YEAR = /^(?:19|20)\d{2}$/;
+const DAY_MONTH = /^(\d{1,2})\.(\d{1,2})$/;
 const NUMERIC_DATE = /^(\d{1,2})([./-])(\d{1,2})\2(\d{4}|\d{2})$/;
+const YEAR_FIRST_DATE = /^(\d{4})[./-](\d{2})[./-](\d{2})$/;
 
 export interface TextIndex {
   hasAmount(value: number): boolean;
@@ -44,7 +56,8 @@ export function keepGrounded(
  * a value up. The text is read by the same parsers as the answer of the model.
  */
 export function indexText(text: string): TextIndex {
-  const words = splitWords(text);
+  // The word after a range belongs to both numbers: "10-20 zł" -> "10 zł 20 zł".
+  const words = text.replace(RANGE, ' $1 ').match(WORD) ?? [];
   const amounts = collectAmounts(words);
   const dates = collectDates(words);
   return {
@@ -56,20 +69,14 @@ export function indexText(text: string): TextIndex {
   };
 }
 
-/** Words without the punctuation around them. Ranges like "3–5 maja" or "3-5 maja" are split. */
-function splitWords(text: string): string[] {
-  const withSplitRanges = text
-    .replace(/[–—]/g, ' ')
-    .replace(/(?<![\d-])(\d{1,2})-(?=\d{1,2}(?![\d-]))/g, '$1 ');
-  return withSplitRanges.match(/[\p{L}\d$€£](?:\S*[\p{L}\d$€£%])?/gu) ?? [];
-}
-
 function collectAmounts(words: string[]) {
   const money = new Set<number>(); // written with a currency, decimals or "mln"
   const plain = new Set<number>(); // bare whole numbers, for example in a table cell
 
   words.forEach((word, index) => {
-    if (!/\d/.test(word)) return;
+    if (!/^\d/.test(word)) return;
+    // "6,459 zł" is six thousand in English and a price per litre in Polish, so both count.
+    if (/^\d{1,3}[.,]\d{3}$/.test(word)) money.add(Number(word.replace(',', '.')));
     const currencyBefore = normalizeCurrency(words[index - 1] ?? '') !== null;
     // "184", "184 500,00", "184 500,00 zł": grow the candidate as long as it is still one amount.
     for (let length = 1; length <= MAX_AMOUNT_WORDS; length++) {
@@ -78,6 +85,7 @@ function collectAmounts(words: string[]) {
       if (value === null) break;
       const target = currencyBefore || /[^\d ]/.test(candidate) ? money : plain;
       target.add(Math.abs(value));
+      if (!AMOUNT_PART.test(words[index + length] ?? '')) break; // saves time in tables of numbers
     }
   });
   return { money, plain };
@@ -88,18 +96,26 @@ function collectDates(words: string[]) {
   const anyMonth = new Set<string>();
 
   words.forEach((word, index) => {
+    const yearFirst = YEAR_FIRST_DATE.exec(word);
+    if (yearFirst) {
+      exact.add(toIsoDate(Number(yearFirst[1]), Number(yearFirst[2]), Number(yearFirst[3])));
+      return;
+    }
     const numeric = NUMERIC_DATE.exec(word);
     if (numeric) {
       const [first, second] = [Number(numeric[1]), Number(numeric[3])];
       const year = Number(numeric[4]) + (numeric[4]?.length === 2 ? 2000 : 0);
       exact.add(toIsoDate(year, second, first));
       if (numeric[2] === '/') exact.add(toIsoDate(year, first, second)); // month first, as in the USA
+      // "01.05-31.05.2026", "od 01.05 do 31.05.2026": the first date has the year of the second.
+      for (const previous of words.slice(Math.max(0, index - 2), index)) {
+        const start = DAY_MONTH.exec(previous);
+        if (start) exact.add(toIsoDate(year, Number(start[2]), Number(start[1])));
+      }
       return;
     }
-    if (/^\d{4}-/.test(word)) exact.add(parseDate(word));
 
-    const day = DAY.exec(word)?.[1];
-    if (!day) return;
+    if (!DAY.test(word)) return;
     const next = words.slice(index + 1, index + 1 + MAX_WORDS_TO_YEAR);
     const yearAt = next.findIndex((candidate) => YEAR.test(candidate));
     if (yearAt === -1) return;
@@ -109,19 +125,19 @@ function collectDates(words: string[]) {
     if (between.some((candidate) => /\d/.test(candidate) && !DAY.test(candidate))) return;
 
     // The month is between the day and the year or, in English, just before the day.
-    const month = [...between, words[index - 1]]
-      .map((candidate) => monthNumber(candidate?.toLowerCase()))
-      .find((number) => number > 0);
-    if (month) exact.add(toIsoDate(year, month, Number(day)));
-    else anyMonth.add(withoutMonth(`${year}-00-${day.padStart(2, '0')}`));
+    const monthAfter = between.map(toMonth).find((month) => month > 0);
+    const monthBefore = toMonth(words[index - 1]);
+    if (monthAfter) exact.add(toIsoDate(year, monthAfter, Number(word)));
+    if (monthBefore) exact.add(toIsoDate(year, monthBefore, Number(word)));
+    if (!monthAfter && !monthBefore) anyMonth.add(`${year}-${word.padStart(2, '0')}`);
   });
   return { exact, anyMonth };
 }
 
+const toMonth = (word = '') => monthNumber(word.toLowerCase());
+
 /**
- * Month names are known only in Polish and English. In other languages we check the day
- * and the year, because removing a correct date would be worse than trusting the month.
+ * "2026-05-04" -> "2026-04". Month names are known only in Polish and English. In other languages
+ * we check the year and the day, because removing a correct date would be worse.
  */
-function withoutMonth(date: string): string {
-  return date.slice(0, 4) + date.slice(7);
-}
+const withoutMonth = (date: string) => date.slice(0, 4) + date.slice(7);

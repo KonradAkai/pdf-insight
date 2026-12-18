@@ -30,6 +30,16 @@ describe('parseAmount', () => {
     ['2.5 million', 2500000],
     ['1,2 Mio. €', 1200000], // German abbreviations
     ['3 Mrd. EUR', 3000000000],
+    ['1 milion zł', 1000000],
+    ['2 miliony złotych', 2000000],
+    ['1,5 miliona zł', 1500000],
+    ['5 milionów złotych', 5000000],
+    ['2 miliardy zł', 2000000000],
+    ['1 tysiąc zł', 1000],
+    ['50 tysięcy złotych', 50000],
+    ['$1.2 M', 1200000],
+    ['$500 k', 500000],
+    ['$2.5 bn', 2500000000],
     // currency and sign around the number
     ['12 300,00 PLN', 12300],
     ['$1,200.50', 1200.5],

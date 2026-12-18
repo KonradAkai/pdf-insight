@@ -14,18 +14,12 @@ const CURRENCY_NAMES: Record<string, string> = {
 
 const CURRENCY_CODES = new Set(Intl.supportedValuesOf('currency'));
 
-/** Polish, English and German. */
-const MAGNITUDES: Record<string, number> = {
-  tys: 1e3,
-  thousand: 1e3,
-  tsd: 1e3,
-  mln: 1e6,
-  million: 1e6,
-  mio: 1e6,
-  mld: 1e9,
-  billion: 1e9,
-  mrd: 1e9,
-};
+/** Polish, English and German. Polish words have many endings: "milion", "miliony", "milionów". */
+const MAGNITUDES: [RegExp, number][] = [
+  [/^(?:k|tys|tysi[ąę]c\p{L}*|thousand|tsd)\.?$/u, 1e3],
+  [/^(?:m|mln|milion\p{L}*|million|mio)\.?$/u, 1e6],
+  [/^(?:bn|mld|miliard\p{L}*|billion|mrd)\.?$/u, 1e9],
+];
 
 /** An optional word, one number, up to two optional words: "4,2 mln zł", "$1,200.50", "-300 zł". */
 const AMOUNT = /^(-?)([^\d\s-]*) ?(-?)(\d(?:[\d .,]*\d)?) ?([^\d\s]*) ?([^\d\s]*)$/;
@@ -48,7 +42,7 @@ export function parseAmount(input: string): number | null {
   if (!match) return null;
   const [, sign, before = '', innerSign, digits = '', first = '', second = ''] = match;
 
-  const magnitude = MAGNITUDES[first.toLowerCase().replace(/\.$/, '')];
+  const magnitude = MAGNITUDES.find(([name]) => name.test(first.toLowerCase()))?.[1];
   const currencyAfter = magnitude === undefined ? first + second : second;
   if (before && normalizeCurrency(before) === null) return null;
   if (currencyAfter && normalizeCurrency(currencyAfter) === null) return null;
