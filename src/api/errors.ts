@@ -13,6 +13,9 @@ export type AppErrorCode =
   | 'NETWORK'
   | 'RESPONSE_INVALID';
 
+/** Errors of the file itself, so trying again with the same file cannot help. */
+export const isFileError = (code: AppErrorCode) => /^(?:FILE|PDF)_/.test(code);
+
 export class AppError extends Error {
   override readonly name = 'AppError';
   readonly code: AppErrorCode;

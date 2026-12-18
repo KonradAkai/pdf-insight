@@ -11,19 +11,15 @@ const REQUEST: AnalyzeRequest = {
   pages: [{ page: 1, text: 'Umowa najmu', source: 'text' }],
   pagesWithoutText: [],
 };
-const CHOSEN: Action = { type: 'fileChosen', fileName: 'umowa.pdf', at: 1000 };
+const FILE = new File(['%PDF-'], 'umowa.pdf');
+const CHOSEN: Action = { type: 'fileChosen', file: FILE, at: 1000 };
 const READ: Action = { type: 'textRead', request: REQUEST };
 
 const run = (...actions: Action[]) => actions.reduce<State>(reducer, { status: 'idle' });
 
 describe('reducer', () => {
   it('goes from the file to the result and measures the time', () => {
-    expect(run(CHOSEN)).toEqual({
-      status: 'reading',
-      fileName: 'umowa.pdf',
-      scans: [],
-      startedAt: 1000,
-    });
+    expect(run(CHOSEN)).toEqual({ status: 'reading', file: FILE, scans: [], startedAt: 1000 });
     expect(run(CHOSEN, READ)).toEqual({ status: 'analyzing', request: REQUEST, startedAt: 1000 });
     expect(run(CHOSEN, READ, { type: 'analyzed', result: validResult(), at: 15_200 })).toEqual({
       status: 'done',
@@ -41,7 +37,7 @@ describe('reducer', () => {
 
   it('keeps the text after a failed analysis, so it can be sent again', () => {
     const failed = run(CHOSEN, READ, { type: 'failed', code: 'AI_BUSY' });
-    expect(failed).toEqual({ status: 'error', code: 'AI_BUSY', request: REQUEST });
+    expect(failed).toEqual({ status: 'error', code: 'AI_BUSY', request: REQUEST, file: null });
     expect(reducer(failed, { type: 'retried', at: 20_000 })).toEqual({
       status: 'analyzing',
       request: REQUEST,
@@ -49,11 +45,19 @@ describe('reducer', () => {
     });
   });
 
-  it('has nothing to send again when the file could not be read', () => {
-    const failed = run(CHOSEN, { type: 'failed', code: 'PDF_PASSWORD' });
-    expect(failed).toEqual({ status: 'error', code: 'PDF_PASSWORD', request: null });
-    expect(reducer(failed, { type: 'retried', at: 1 })).toBe(failed);
+  it('keeps the file when reading its scans failed, so it can be read again', () => {
+    const failed = run(CHOSEN, { type: 'failed', code: 'AI_TIMEOUT' });
+    expect(failed).toEqual({ status: 'error', code: 'AI_TIMEOUT', request: null, file: FILE });
   });
+
+  it.each(['PDF_PASSWORD', 'PDF_INVALID', 'PDF_NO_TEXT', 'FILE_NOT_PDF'] as const)(
+    'has nothing to try again after %s',
+    (code) => {
+      const failed = run(CHOSEN, { type: 'failed', code });
+      expect(failed).toEqual({ status: 'error', code, request: null, file: null });
+      expect(reducer(failed, { type: 'retried', at: 1 })).toBe(failed);
+    },
+  );
 
   it('shows a result from the history without the time of the analysis', () => {
     expect(run({ type: 'opened', result: validResult() })).toEqual({

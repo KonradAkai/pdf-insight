@@ -1,20 +1,21 @@
 import type { AnalyzeRequest } from '../../shared/schema/api.ts';
 import type { AnalysisResult } from '../../shared/schema/result.ts';
-import type { AppErrorCode } from '../api/errors.ts';
+import { isFileError, type AppErrorCode } from '../api/errors.ts';
 
 /** One analysis from the file to the result. Each state has only the data that exists in it. */
 export type State =
   | { status: 'idle' }
   /** scans: numbers of the pages without text that are being read with AI. */
-  | { status: 'reading'; fileName: string; scans: number[]; startedAt: number }
+  | { status: 'reading'; file: File; scans: number[]; startedAt: number }
   | { status: 'analyzing'; request: AnalyzeRequest; startedAt: number }
   /** durationMs is null for a result opened from the history. */
   | { status: 'done'; result: AnalysisResult; durationMs: number | null }
-  | { status: 'error'; code: AppErrorCode; request: AnalyzeRequest | null };
+  /** What can be tried again: the text or, when its scans could not be read, the whole file. */
+  | { status: 'error'; code: AppErrorCode; request: AnalyzeRequest | null; file: File | null };
 
 /** "at" is the time of the event. The reducer stays pure, so it never reads the clock. */
 export type Action =
-  | { type: 'fileChosen'; fileName: string; at: number }
+  | { type: 'fileChosen'; file: File; at: number }
   | { type: 'scansFound'; pages: number[] }
   | { type: 'textRead'; request: AnalyzeRequest }
   | { type: 'analyzed'; result: AnalysisResult; at: number }
@@ -26,7 +27,7 @@ export type Action =
 export function reducer(state: State, action: Action): State {
   switch (action.type) {
     case 'fileChosen':
-      return { status: 'reading', fileName: action.fileName, scans: [], startedAt: action.at };
+      return { status: 'reading', file: action.file, scans: [], startedAt: action.at };
 
     case 'scansFound':
       return state.status === 'reading' ? { ...state, scans: action.pages } : state;
@@ -51,6 +52,7 @@ export function reducer(state: State, action: Action): State {
         status: 'error',
         code: action.code,
         request: state.status === 'analyzing' ? state.request : null,
+        file: state.status === 'reading' && !isFileError(action.code) ? state.file : null,
       };
 
     case 'retried':

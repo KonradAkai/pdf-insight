@@ -6,7 +6,7 @@ import { UploadZone } from './UploadZone.tsx';
 
 interface Props {
   code: AppErrorCode;
-  /** Missing when the same text cannot be sent again, for example when the file is not a PDF. */
+  /** Missing when trying again cannot help, for example when the file is not a PDF. */
   onRetry: (() => void) | null;
   onFiles: (files: File[]) => void;
 }

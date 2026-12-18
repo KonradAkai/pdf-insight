@@ -38,7 +38,7 @@ function Screen() {
     case 'analyzing':
       return (
         <ProgressScreen
-          fileName={state.status === 'reading' ? state.fileName : state.request.fileName}
+          fileName={state.status === 'reading' ? state.file.name : state.request.fileName}
           step={state.status}
           scans={state.status === 'reading' ? state.scans : []}
           startedAt={state.startedAt}
@@ -50,7 +50,13 @@ function Screen() {
         <ResultScreen result={state.result} durationMs={state.durationMs} onReset={goToStart} />
       );
     case 'error':
-      return <ErrorScreen code={state.code} onRetry={state.request && retry} onFiles={start} />;
+      return (
+        <ErrorScreen
+          code={state.code}
+          onRetry={(state.request ?? state.file) && retry}
+          onFiles={start}
+        />
+      );
   }
 }
 

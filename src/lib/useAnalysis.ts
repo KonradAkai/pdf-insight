@@ -44,7 +44,7 @@ export function useAnalysis() {
       dispatch({ type: 'failed', code: 'FILE_TOO_MANY' });
       return;
     }
-    dispatch({ type: 'fileChosen', fileName: file.name, at: Date.now() });
+    dispatch({ type: 'fileChosen', file, at: Date.now() });
     void run((signal, report) =>
       readPdf(file, signal, (pages) => {
         report({ type: 'scansFound', pages });
@@ -53,8 +53,10 @@ export function useAnalysis() {
   }
 
   function retry(): void {
-    if (state.status !== 'error' || !state.request) return;
-    const { request } = state;
+    if (state.status !== 'error') return;
+    const { request, file } = state;
+    if (file) start([file]);
+    if (!request) return;
     dispatch({ type: 'retried', at: Date.now() });
     void run(() => Promise.resolve(request));
   }
