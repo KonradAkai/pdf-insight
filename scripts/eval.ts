@@ -29,6 +29,7 @@ for (const { name, score, missing } of checks) {
 const total = totalScore(checks);
 console.log(`\nScore ${total.toFixed(2)}/${checks.length} (${percent(total, checks.length)})`);
 
+/** Rounded down, so 100% means that every check passed. */
 function percent(part: number, whole: number): string {
-  return `${Math.round((part / whole) * 100)}%`;
+  return `${Math.floor((part / whole) * 100)}%`;
 }
