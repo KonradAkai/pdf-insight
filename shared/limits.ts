@@ -11,7 +11,7 @@ export const KEY_POINTS = { min: 3, max: 7 } as const;
  * Amounts and dates are limited in every part of the text, the other lists in the whole document.
  */
 export const MAX_AMOUNTS = 20;
-export const MAX_DATES = 10;
+export const MAX_DATES = 15;
 export const MAX_KEYWORDS = 10;
 export const MAX_ENTITIES = 30;
 export const MAX_SUSPICIOUS_INSTRUCTIONS = 10;
