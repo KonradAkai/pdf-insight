@@ -4,6 +4,7 @@ export function formatAmount(value: number, currency: string): string {
   return new Intl.NumberFormat('pl-PL', {
     style: 'currency',
     currency,
+    maximumFractionDigits: 4, // unit prices such as "0,7345 zł" are not rounded
     useGrouping: 'always', // "2 150,00", by default Polish groups only from 10 000
   }).format(value);
 }

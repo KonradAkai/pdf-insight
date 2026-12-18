@@ -18,6 +18,7 @@ describe('Polish formatting', () => {
     [2150, 'EUR', '2 150,00 €'],
     [890, 'USD', '890,00 USD'],
     [-12.5, 'PLN', '-12,50 zł'],
+    [0.7345, 'PLN', '0,7345 zł'], // a price of one kilowatt hour must not be rounded
   ])('writes %d %s as "%s"', (value, currency, expected) => {
     expect(plain(formatAmount(value, currency))).toBe(expected);
   });
