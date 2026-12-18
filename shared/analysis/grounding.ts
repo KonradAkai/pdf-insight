@@ -104,9 +104,12 @@ function collectDates(words: string[]) {
     const yearAt = next.findIndex((candidate) => YEAR.test(candidate));
     if (yearAt === -1) return;
     const year = Number(next[yearAt]);
+    const between = next.slice(0, yearAt);
+    // "1 12 1,5 h luty 2026" is a row of a table: only another day may stand in between.
+    if (between.some((candidate) => /\d/.test(candidate) && !DAY.test(candidate))) return;
 
     // The month is between the day and the year or, in English, just before the day.
-    const month = [...next.slice(0, yearAt), words[index - 1]]
+    const month = [...between, words[index - 1]]
       .map((candidate) => monthNumber(candidate?.toLowerCase()))
       .find((number) => number > 0);
     if (month) exact.add(toIsoDate(year, month, Number(day)));

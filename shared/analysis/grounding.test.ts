@@ -72,4 +72,16 @@ describe('hasDate', () => {
     expect(index.hasDate('2026-03-13')).toBe(false);
     expect(index.hasDate('2025-03-12')).toBe(false);
   });
+
+  it('accepts both ends of a range in another language', () => {
+    const index = indexText('Die Arbeiten dauern vom 3. bis 5. Mai 2026.');
+    expect(index.hasDate('2026-05-03')).toBe(true);
+    expect(index.hasDate('2026-05-05')).toBe(true);
+  });
+
+  it('does not take a number from a table row for the day of the next month', () => {
+    const index = indexText('styczeń 2026 99,95% 0 1 12 1,5 h\nluty 2026 99,80% 0 2 9 2,1 h');
+    expect(index.hasDate('2026-01-01')).toBe(false);
+    expect(index.hasDate('2026-02-01')).toBe(false);
+  });
 });
