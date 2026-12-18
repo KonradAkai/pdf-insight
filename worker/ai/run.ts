@@ -1,0 +1,79 @@
+import { z } from 'zod';
+import type { AiResponse } from '../../shared/schema/ai.ts';
+import type { Env } from '../env.ts';
+import { ApiError } from '../errors.ts';
+import { getModel } from './models.ts';
+import { parseAnswer } from './parse.ts';
+import { repairMessages, type ChatMessage } from './prompt.ts';
+
+const AI_TIMEOUT_MS = 25_000;
+
+export interface TokenUsage {
+  inputTokens: number;
+  outputTokens: number;
+}
+
+/** Asks the model, validates the answer and, when it is invalid, asks exactly once more. */
+export async function askModel(
+  env: Env,
+  model: string,
+  messages: ChatMessage[],
+): Promise<{ data: AiResponse; usage: TokenUsage }> {
+  const first = await callModel(env, model, messages);
+  const answer = parseAnswer(first.text);
+  if (answer.ok) return { data: answer.data, usage: first.usage };
+
+  const repair = repairMessages(first.text, answer.errors);
+  const second = await callModel(env, model, [...messages, ...repair]);
+  const repaired = parseAnswer(second.text);
+  if (!repaired.ok) throw new ApiError('AI_INVALID_OUTPUT');
+  return {
+    data: repaired.data,
+    usage: {
+      inputTokens: first.usage.inputTokens + second.usage.inputTokens,
+      outputTokens: first.usage.outputTokens + second.usage.outputTokens,
+    },
+  };
+}
+
+/** Workers AI answers in the OpenAI chat format or, for older models, with a "response" field. */
+const rawAnswerSchema = z.object({
+  choices: z.array(z.object({ message: z.object({ content: z.string().nullable() }) })).optional(),
+  response: z.unknown().optional(),
+  usage: z.object({ prompt_tokens: z.number(), completion_tokens: z.number() }),
+});
+
+async function callModel(
+  env: Env,
+  model: string,
+  messages: ChatMessage[],
+): Promise<{ text: string; usage: TokenUsage }> {
+  const inputs = { messages, temperature: 0.1, ...getModel(model).params };
+  let raw: unknown;
+  try {
+    raw = await env.AI.run(model, inputs, {
+      signal: AbortSignal.timeout(AI_TIMEOUT_MS),
+      rejectIfBusy: true,
+    });
+  } catch (error) {
+    throw toApiError(error);
+  }
+
+  const { choices, response, usage } = rawAnswerSchema.parse(raw);
+  const content = choices?.[0]?.message.content ?? response ?? '';
+  return {
+    text: typeof content === 'string' ? content : JSON.stringify(content),
+    usage: { inputTokens: usage.prompt_tokens, outputTokens: usage.completion_tokens },
+  };
+}
+
+/** Error codes: https://developers.cloudflare.com/workers-ai/platform/errors/ */
+function toApiError(cause: unknown): ApiError {
+  const { name, message } = cause instanceof Error ? cause : new Error(String(cause));
+  if (name === 'TimeoutError' || /\b3007\b/.test(message)) {
+    return new ApiError('AI_TIMEOUT', { cause });
+  }
+  if (/\b3036\b/.test(message)) return new ApiError('AI_QUOTA_EXHAUSTED', { cause });
+  if (/\b3040\b/.test(message)) return new ApiError('AI_BUSY', { cause });
+  return new ApiError('INTERNAL', { cause });
+}

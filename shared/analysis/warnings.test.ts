@@ -1,0 +1,14 @@
+import { describe, expect, it } from 'vitest';
+import { noTextPagesWarning } from './warnings.ts';
+
+describe('noTextPagesWarning', () => {
+  it.each([
+    [[11], 'Strona 11 nie zawiera tekstu'],
+    [[3, 4], 'Strony 3 i 4 nie zawierają tekstu'],
+    [[3, 4, 9], 'Strony 3, 4 i 9 nie zawierają tekstu'],
+  ])('names the pages %j in correct Polish', (pages, expected) => {
+    const warning = noTextPagesWarning(pages);
+    expect(warning.message).toContain(expected);
+    expect(warning.pages).toEqual(pages);
+  });
+});

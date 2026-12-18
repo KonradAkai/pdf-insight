@@ -1,0 +1,28 @@
+import type { Warning } from '../schema/result.ts';
+
+/** Warnings shown to the user next to the result. The messages are in Polish, like the whole UI. */
+
+export function noTextPagesWarning(pages: number[]): Warning {
+  const message =
+    pages.length === 1
+      ? `Strona ${listPages(pages)} nie zawiera tekstu (to prawdopodobnie skan), więc nie ma jej w analizie.`
+      : `Strony ${listPages(pages)} nie zawierają tekstu (to prawdopodobnie skany), więc nie ma ich w analizie.`;
+  return { code: 'NO_TEXT_PAGES', message, pages };
+}
+
+export function truncatedWarning(): Warning {
+  return {
+    code: 'TRUNCATED',
+    message: 'Dokument jest bardzo długi, więc przeanalizowaliśmy tylko jego początek.',
+  };
+}
+
+/**
+ * [3, 4, 9] -> "3, 4 i 9". Intl.ListFormat would do the same, but loading its data takes 17 ms
+ * on first use, and the Worker has only 10 ms of CPU time per request.
+ */
+function listPages(pages: number[]): string {
+  const allButLast = pages.slice(0, -1).join(', ');
+  const last = String(pages.at(-1));
+  return allButLast ? `${allButLast} i ${last}` : last;
+}
