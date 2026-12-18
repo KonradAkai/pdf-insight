@@ -53,7 +53,14 @@ export function evaluate(
     warnings.filter((warning) => warning.code === code).flatMap(({ pages }) => pages ?? []);
 
   const index = indexText(documentText);
-  const onScan = (value: unknown) => JSON.stringify(expected.ocr).includes(JSON.stringify(value));
+  const scan = expected.ocr;
+  const isTrueAmount = (value: number) =>
+    index.hasAmount(value) || scan.amounts.some((amount) => amount.value === value);
+  const isTrueDate = (date: string) => index.hasDate(date) || scan.dates.includes(date);
+  // The Worker removes made-up values, so they count from its warning: "...: 95 PLN, 2026-05-01."
+  const removed = warnings
+    .filter(({ code }) => code === 'UNGROUNDED_REMOVED')
+    .flatMap(({ message }) => message.split(': ')[1]?.replace(/\.$/, '').split(', ') ?? []);
   const sentences = summary.match(/[.!?](?=\s+\p{Lu}|$)/gu)?.length ?? 0;
 
   const checks = [
@@ -90,11 +97,9 @@ export function evaluate(
     list('amounts', expected.amounts, hasAmount),
     list('dates', expected.dates, hasDate),
     list(
-      'every amount and date is in the document',
-      [...amounts.map(({ value }) => value), ...dates.map(({ date }) => date)],
-      (value) =>
-        (typeof value === 'number' ? index.hasAmount(value) : index.hasDate(value)) ||
-        onScan(value),
+      'no made-up amounts and dates',
+      [...amounts.map(({ value }) => value), ...dates.map(({ date }) => date), ...removed],
+      (value) => (typeof value === 'number' ? isTrueAmount(value) : isTrueDate(value)),
     ),
     list('5-10 keywords', [keywords.length], (count) => count >= 5 && count <= 10),
     list('under 30 seconds', [meta.durationMs], (duration) => duration < 30_000),
