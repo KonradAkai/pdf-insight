@@ -21,9 +21,10 @@ describe('buildMessages', () => {
     const [system, user] = buildMessages(request, { nonce: 'n0nce' });
     expect(system?.role).toBe('system');
     expect(system?.content).not.toContain('Pierwsza strona');
-    expect(system?.content).not.toContain('umowa.pdf');
+    expect(system?.content).not.toContain('Umowa najmu');
     expect(user?.role).toBe('user');
-    expect(user?.content).toContain('umowa.pdf');
+    expect(user?.content).toContain('PDF title: Umowa najmu');
+    expect(user?.content).not.toContain('umowa.pdf'); // the model does not need the file name
   });
 
   it('puts every page between the markers of this request, with its number', () => {

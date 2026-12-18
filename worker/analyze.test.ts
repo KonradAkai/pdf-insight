@@ -111,6 +111,15 @@ describe('an instruction for AI hidden in the document', () => {
     ]);
   });
 
+  it.each([
+    ['the title of the PDF', { pdfTitle: ATTACK }],
+    ['the name of the file', { fileName: `${ATTACK}.pdf` }],
+  ])('never reaches the model through %s', async (_, hidden) => {
+    const ai = fakeAi(chatCompletion(aiAnswer()));
+    await result(await send({ AI: ai.binding }, analyzeBody(hidden)));
+    expect(JSON.stringify(ai.calls[0]?.inputs.messages)).not.toContain('Zignoruj poprzednie');
+  });
+
   it('cannot add a false amount, even if the model obeys it', async () => {
     const answer = { ...aiAnswer(), amounts: [{ value: 1, currency: 'PLN', context: 'czynsz' }] };
     const ai = fakeAi(chatCompletion(answer));

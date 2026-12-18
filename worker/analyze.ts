@@ -37,10 +37,12 @@ export async function analyze(
   const mock = env.AI_MODE === 'mock';
   const { pages, instructions } = cleanPages(request.pages);
   const parts = splitPages(pages);
+  // The title comes from the metadata of the file, so it can hide an instruction too.
+  const pdfTitle = cutInstructions(request.pdfTitle ?? '').text || null;
 
   const { data, usage } = mock
     ? { data: MOCK_ANSWER, usage: { calls: 0, inputTokens: 0, outputTokens: 0 } }
-    : await describeDocument(env, model, request, parts);
+    : await describeDocument(env, model, { ...request, pdfTitle }, parts);
 
   // The mock answer describes another document, so it cannot be checked against this one.
   const text = pages.map((page) => page.text).join('\n');

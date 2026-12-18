@@ -48,11 +48,22 @@ export function truncatedWarning(): Warning {
 }
 
 /**
- * [3, 4, 9] -> "3, 4 i 9". Intl.ListFormat would do the same, but loading its data takes 17 ms
- * on first use, and the Worker has only 10 ms of CPU time per request.
+ * [3, 4, 9] -> "3, 4 i 9", [4, 5, 6, 7] -> "4-7". Intl.ListFormat could join the words, but loading
+ * its data takes 17 ms on first use, and the Worker has only 10 ms of CPU time per request.
  */
 export function listPages(pages: number[]): string {
-  const allButLast = pages.slice(0, -1).join(', ');
-  const last = String(pages.at(-1));
+  const groups: { first: number; last: number }[] = [];
+  for (const page of pages) {
+    const group = groups.at(-1);
+    if (group && page === group.last + 1) group.last = page;
+    else groups.push({ first: page, last: page });
+  }
+
+  const items = groups.flatMap(({ first, last }) => {
+    if (first === last) return [`${first}`];
+    return last === first + 1 ? [`${first}`, `${last}`] : [`${first}-${last}`];
+  });
+  const allButLast = items.slice(0, -1).join(', ');
+  const last = items.at(-1) ?? '';
   return allButLast ? `${allButLast} i ${last}` : last;
 }
