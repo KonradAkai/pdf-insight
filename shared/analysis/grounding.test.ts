@@ -41,6 +41,7 @@ describe('hasAmount', () => {
     ['umowa nr 250/2026', 250],
     ['etap 1 – 500 zł', 1], // a dash after a number, not a range
     ['zapłata do 11.05.2026 r.', 2026],
+    ['eine Miete von 1.200 €', 1.2], // the dot separates thousands
   ])('does not accept an amount that is not in %j', (text, value) => {
     expect(indexText(text).hasAmount(value)).toBe(false);
   });
@@ -80,6 +81,9 @@ describe('hasDate', () => {
     ['from April 3 to May 5, 2026', '2026-04-03'],
     ['from April 3 to May 5, 2026', '2026-05-05'],
     ['w dniach 30 kwietnia, 3 maja 2026 r.', '2026-05-03'],
+    ['w dniach 10-12 i 17 kwietnia 2026 r.', '2026-04-10'],
+    ['w dniach 5 i 10-12 kwietnia 2026 r.', '2026-04-05'],
+    ['Data: 11 05 2026', '2026-05-11'], // boxes of a form
   ])('finds the date in %j', (text, date) => {
     expect(indexText(text).hasDate(date)).toBe(true);
   });
@@ -91,6 +95,9 @@ describe('hasDate', () => {
     ['dated May 11, 2026', '2026-06-11'],
     ['w 2026 r. w ciągu 14 dni', '2026-03-14'],
     ['wyniki za Q4 2025', '2025-10-04'],
+    ['Wersja 1.4 · 17.06.2026', '2026-04-01'], // the number of a version, not a day
+    ['raport za okresy 2026-01, 2026-02', '2026-02-01'], // months, not days
+    ['faktura za okres 01-2026', '2026-07-01'],
   ])('does not accept a date that is not in %j', (text, date) => {
     expect(indexText(text).hasDate(date)).toBe(false);
   });

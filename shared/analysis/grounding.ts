@@ -21,7 +21,7 @@ const RANGE = /(?<=\d)(?<!-\d+)(?:[-–—]|(?<=\d\d) [-–—] )(?=[\d., ]*\d ?
 
 const DAY = /^\d{1,2}$/;
 const YEAR = /^(?:19|20)\d{2}$/;
-const DAY_MONTH = /^(\d{1,2})\.(\d{1,2})$/;
+const DAY_MONTH = /^(\d{1,2})\.(\d{2})$/; // not "Wersja 1.3"
 const NUMERIC_DATE = /^(\d{1,2})([./-])(\d{1,2})\2(\d{4}|\d{2})$/;
 const YEAR_FIRST_DATE = /^(\d{4})[./-](\d{2})[./-](\d{2})$/;
 
@@ -57,9 +57,8 @@ export function keepGrounded(
  */
 export function indexText(text: string): TextIndex {
   // The word after a range belongs to both numbers: "10-20 zł" -> "10 zł 20 zł".
-  const words = text.replace(RANGE, ' $1 ').match(WORD) ?? [];
-  const amounts = collectAmounts(words);
-  const dates = collectDates(words);
+  const amounts = collectAmounts(text.replace(RANGE, ' $1 ').match(WORD) ?? []);
+  const dates = collectDates(text.match(WORD) ?? []);
   return {
     hasAmount: (value) => {
       const size = Math.abs(value);
@@ -76,7 +75,7 @@ function collectAmounts(words: string[]) {
   words.forEach((word, index) => {
     if (!/^\d/.test(word)) return;
     // "6,459 zł" is six thousand in English and a price per litre in Polish, so both count.
-    if (/^\d{1,3}[.,]\d{3}$/.test(word)) money.add(Number(word.replace(',', '.')));
+    if (/^\d{1,3},\d{3}$/.test(word)) money.add(Number(word.replace(',', '.')));
     const currencyBefore = normalizeCurrency(words[index - 1] ?? '') !== null;
     // "148", "148 200,00", "148 200,00 zł": grow the candidate as long as it is still one amount.
     for (let length = 1; length <= MAX_AMOUNT_WORDS; length++) {
@@ -129,7 +128,10 @@ function collectDates(words: string[]) {
     const monthBefore = toMonth(words[index - 1]);
     if (monthAfter) exact.add(toIsoDate(year, monthAfter, Number(word)));
     if (monthBefore) exact.add(toIsoDate(year, monthBefore, Number(word)));
-    if (!monthAfter && !monthBefore) anyMonth.add(`${year}-${word.padStart(2, '0')}`);
+    // Something must name the month: in "2026-01, 2026-02" the numbers are months, not days.
+    if (!monthAfter && !monthBefore && between.length > 0) {
+      anyMonth.add(`${year}-${word.padStart(2, '0')}`);
+    }
   });
   return { exact, anyMonth };
 }
