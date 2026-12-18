@@ -1,0 +1,39 @@
+import { describe, expect, it } from 'vitest';
+import { formatAmount, formatDate, formatPages, formatSeconds, languageName } from './format.ts';
+
+/** Intl uses non-breaking spaces. Ordinary ones are easier to read in tests. */
+const plain = (text: string) => text.replace(/[\u00a0\u202f]/g, ' ');
+
+describe('Polish formatting', () => {
+  it.each([
+    [184500, 'PLN', '184 500,00 zł'],
+    [2150, 'EUR', '2 150,00 €'],
+    [890, 'USD', '890,00 USD'],
+    [-12.5, 'PLN', '-12,50 zł'],
+  ])('writes %d %s as "%s"', (value, currency, expected) => {
+    expect(plain(formatAmount(value, currency))).toBe(expected);
+  });
+
+  it('writes dates with the name of the month', () => {
+    expect(formatDate('2026-03-01')).toBe('1 marca 2026');
+  });
+
+  it('writes the duration in seconds', () => {
+    expect(formatSeconds(14_240)).toBe('14,2 s');
+  });
+
+  it.each([
+    [1, '1 strona'],
+    [2, '2 strony'],
+    [5, '5 stron'],
+    [22, '22 strony'],
+    [112, '112 stron'],
+  ])('declines the word for %d pages', (count, expected) => {
+    expect(formatPages(count)).toBe(expected);
+  });
+
+  it('names the language', () => {
+    expect(languageName('pl')).toBe('polski');
+    expect(languageName('en')).toBe('angielski');
+  });
+});

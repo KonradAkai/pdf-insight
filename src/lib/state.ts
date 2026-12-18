@@ -1,0 +1,53 @@
+import type { AnalyzeRequest } from '../../shared/schema/api.ts';
+import type { AnalysisResult } from '../../shared/schema/result.ts';
+import type { AppErrorCode } from '../api/errors.ts';
+
+/** One analysis from the file to the result. Each state has only the data that exists in it. */
+export type State =
+  | { status: 'idle' }
+  | { status: 'reading'; fileName: string; startedAt: number }
+  | { status: 'analyzing'; request: AnalyzeRequest; startedAt: number }
+  | { status: 'done'; result: AnalysisResult; durationMs: number }
+  | { status: 'error'; code: AppErrorCode; request: AnalyzeRequest | null };
+
+/** "at" is the time of the event. The reducer stays pure, so it never reads the clock. */
+export type Action =
+  | { type: 'fileChosen'; fileName: string; at: number }
+  | { type: 'textRead'; request: AnalyzeRequest }
+  | { type: 'analyzed'; result: AnalysisResult; at: number }
+  | { type: 'failed'; code: AppErrorCode }
+  | { type: 'retried'; at: number }
+  | { type: 'reset' };
+
+export function reducer(state: State, action: Action): State {
+  switch (action.type) {
+    case 'fileChosen':
+      return { status: 'reading', fileName: action.fileName, startedAt: action.at };
+
+    case 'textRead':
+      if (state.status !== 'reading') return state;
+      return { status: 'analyzing', request: action.request, startedAt: state.startedAt };
+
+    case 'analyzed':
+      if (state.status !== 'analyzing') return state;
+      return {
+        status: 'done',
+        result: action.result,
+        durationMs: action.at - state.startedAt,
+      };
+
+    case 'failed':
+      return {
+        status: 'error',
+        code: action.code,
+        request: state.status === 'analyzing' ? state.request : null,
+      };
+
+    case 'retried':
+      if (state.status !== 'error' || !state.request) return state;
+      return { status: 'analyzing', request: state.request, startedAt: action.at };
+
+    case 'reset':
+      return { status: 'idle' };
+  }
+}

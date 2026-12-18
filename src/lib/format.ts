@@ -1,0 +1,32 @@
+/** Numbers, dates and words the way they are written in Polish. */
+
+export function formatAmount(value: number, currency: string): string {
+  return new Intl.NumberFormat('pl-PL', {
+    style: 'currency',
+    currency,
+    useGrouping: 'always', // "2 150,00", by default Polish groups only from 10 000
+  }).format(value);
+}
+
+/** Takes YYYY-MM-DD. UTC keeps the day from moving in other time zones. */
+export function formatDate(date: string): string {
+  return new Intl.DateTimeFormat('pl-PL', { dateStyle: 'long', timeZone: 'UTC' }).format(
+    new Date(date),
+  );
+}
+
+export function formatSeconds(milliseconds: number): string {
+  const seconds = new Intl.NumberFormat('pl-PL', { maximumFractionDigits: 1 });
+  return `${seconds.format(milliseconds / 1000)} s`;
+}
+
+const PAGE_FORMS: Partial<Record<Intl.LDMLPluralRule, string>> = { one: 'strona', few: 'strony' };
+
+export function formatPages(count: number): string {
+  const form = PAGE_FORMS[new Intl.PluralRules('pl').select(count)] ?? 'stron';
+  return `${count} ${form}`;
+}
+
+export function languageName(code: string): string {
+  return new Intl.DisplayNames('pl', { type: 'language' }).of(code) ?? code;
+}

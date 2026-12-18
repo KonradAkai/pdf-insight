@@ -1,0 +1,57 @@
+import { useReducer, useRef } from 'react';
+import type { AnalyzeRequest } from '../../shared/schema/api.ts';
+import { requestAnalysis } from '../api/client.ts';
+import { AppError } from '../api/errors.ts';
+import { readPdf } from './pdf/read.ts';
+import { reducer, type Action } from './state.ts';
+
+/** Runs one analysis at a time and describes its progress as a state, see state.ts. */
+export function useAnalysis() {
+  const [state, dispatch] = useReducer(reducer, { status: 'idle' });
+  const running = useRef<AbortController | null>(null);
+
+  async function run(getRequest: () => Promise<AnalyzeRequest>): Promise<void> {
+    running.current?.abort();
+    const controller = new AbortController();
+    running.current = controller;
+    const { signal } = controller;
+    // After "Anuluj" the old analysis may still answer. It must not change the screen.
+    const report = (action: Action) => {
+      if (!signal.aborted) dispatch(action);
+    };
+
+    try {
+      const request = await getRequest();
+      report({ type: 'textRead', request });
+      const result = await requestAnalysis(request, signal);
+      report({ type: 'analyzed', result, at: Date.now() });
+    } catch (error) {
+      report({ type: 'failed', code: error instanceof AppError ? error.code : 'INTERNAL' });
+    }
+  }
+
+  function start(files: File[]): void {
+    const [file] = files;
+    if (!file) return; // the file dialog was closed without a choice
+    if (files.length > 1) {
+      dispatch({ type: 'failed', code: 'FILE_TOO_MANY' });
+      return;
+    }
+    dispatch({ type: 'fileChosen', fileName: file.name, at: Date.now() });
+    void run(() => readPdf(file));
+  }
+
+  function retry(): void {
+    if (state.status !== 'error' || !state.request) return;
+    const { request } = state;
+    dispatch({ type: 'retried', at: Date.now() });
+    void run(() => Promise.resolve(request));
+  }
+
+  function reset(): void {
+    running.current?.abort();
+    dispatch({ type: 'reset' });
+  }
+
+  return { state, start, retry, reset };
+}

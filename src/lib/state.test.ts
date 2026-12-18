@@ -1,0 +1,52 @@
+import { describe, expect, it } from 'vitest';
+import type { AnalyzeRequest } from '../../shared/schema/api.ts';
+import { validResult } from '../../shared/schema/fixtures.ts';
+import { reducer, type Action, type State } from './state.ts';
+
+const REQUEST: AnalyzeRequest = {
+  fileName: 'umowa.pdf',
+  pageCount: 1,
+  pdfTitle: null,
+  truncated: false,
+  pages: [{ page: 1, text: 'Umowa najmu', source: 'text' }],
+  pagesWithoutText: [],
+};
+const CHOSEN: Action = { type: 'fileChosen', fileName: 'umowa.pdf', at: 1000 };
+const READ: Action = { type: 'textRead', request: REQUEST };
+
+const run = (...actions: Action[]) => actions.reduce<State>(reducer, { status: 'idle' });
+
+describe('reducer', () => {
+  it('goes from the file to the result and measures the time', () => {
+    expect(run(CHOSEN)).toEqual({ status: 'reading', fileName: 'umowa.pdf', startedAt: 1000 });
+    expect(run(CHOSEN, READ)).toEqual({ status: 'analyzing', request: REQUEST, startedAt: 1000 });
+    expect(run(CHOSEN, READ, { type: 'analyzed', result: validResult(), at: 15_200 })).toEqual({
+      status: 'done',
+      result: validResult(),
+      durationMs: 14_200,
+    });
+  });
+
+  it('keeps the text after a failed analysis, so it can be sent again', () => {
+    const failed = run(CHOSEN, READ, { type: 'failed', code: 'AI_BUSY' });
+    expect(failed).toEqual({ status: 'error', code: 'AI_BUSY', request: REQUEST });
+    expect(reducer(failed, { type: 'retried', at: 20_000 })).toEqual({
+      status: 'analyzing',
+      request: REQUEST,
+      startedAt: 20_000,
+    });
+  });
+
+  it('has nothing to send again when the file could not be read', () => {
+    const failed = run(CHOSEN, { type: 'failed', code: 'PDF_PASSWORD' });
+    expect(failed).toEqual({ status: 'error', code: 'PDF_PASSWORD', request: null });
+    expect(reducer(failed, { type: 'retried', at: 1 })).toBe(failed);
+  });
+
+  it('ignores answers that come after a reset', () => {
+    const idle = run(CHOSEN, READ, { type: 'reset' });
+    expect(idle).toEqual({ status: 'idle' });
+    expect(reducer(idle, { type: 'analyzed', result: validResult(), at: 1 })).toBe(idle);
+    expect(reducer(idle, READ)).toBe(idle);
+  });
+});
