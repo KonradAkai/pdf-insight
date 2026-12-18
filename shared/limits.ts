@@ -1,3 +1,27 @@
 /** Every limit of the app in one place. The browser and the Worker import the same values. */
 
 export const MAX_FILE_BYTES = 10 * 1024 * 1024;
+
+/** Required by the brief: 3-5 summary sentences and 3-7 key points. */
+export const SUMMARY_SENTENCES = { min: 3, max: 5 } as const;
+export const KEY_POINTS = { min: 3, max: 7 } as const;
+
+/** List limits keep the model's answer short: fewer output tokens means a faster, cheaper analysis. */
+export const MAX_AMOUNTS = 25;
+export const MAX_DATES = 20;
+export const MAX_KEYWORDS = 10;
+export const MAX_ENTITIES = 30;
+export const MAX_SUSPICIOUS_INSTRUCTIONS = 10;
+
+/** Long documents are split on page boundaries, so a single page may never exceed one chunk. */
+export const SINGLE_CALL_MAX_CHARS = 60_000;
+export const CHUNK_CHARS = 30_000;
+export const MAX_CHUNKS = 4;
+export const MAX_TEXT_CHARS = CHUNK_CHARS * MAX_CHUNKS;
+export const MAX_PAGE_CHARS = CHUNK_CHARS;
+
+export const MAX_FILE_NAME_CHARS = 255;
+export const MAX_PDF_TITLE_CHARS = 500;
+
+/** Request body limit in bytes. Polish letters take two bytes in UTF-8, JSON escapes take more. */
+export const MAX_ANALYZE_BODY_BYTES = 600 * 1024;
