@@ -43,6 +43,8 @@ export const warningSchema = z.object({
   code: z.enum(WARNING_CODES),
   message: text,
   pages: z.array(pageNumber).optional(),
+  /** Fragments of the document that caused the warning. */
+  quotes: z.array(text).optional(),
 });
 
 export const analysisResultSchema = z.object({

@@ -34,11 +34,6 @@ const datedEvent = z.object({
   context: z.string().trim(),
 });
 
-const suspiciousInstruction = z.object({
-  page: z.int().min(1).nullable().catch(null),
-  quote: text,
-});
-
 /** One unreadable item is dropped instead of failing the whole response. null means "none found". */
 function listOf<Item extends z.ZodType>(item: Item, max: number) {
   return z
@@ -78,7 +73,7 @@ export const aiResponseSchema = z.object({
   amounts: listOf(amount, MAX_AMOUNTS),
   dates: listOf(datedEvent, MAX_DATES),
   keywords: listOf(text, MAX_KEYWORDS),
-  suspiciousInstructions: listOf(suspiciousInstruction, MAX_SUSPICIOUS_INSTRUCTIONS).default([]),
+  suspiciousInstructions: listOf(text, MAX_SUSPICIOUS_INSTRUCTIONS).default([]),
 });
 
 export type AiResponse = z.infer<typeof aiResponseSchema>;

@@ -10,6 +10,28 @@ export function noTextPagesWarning(pages: number[]): Warning {
   return { code: 'NO_TEXT_PAGES', message, pages };
 }
 
+export interface FoundInstruction {
+  page: number;
+  quote: string;
+}
+
+export function injectionWarning(instructions: FoundInstruction[]): Warning {
+  const pages = [...new Set(instructions.map(({ page }) => page))].sort((a, b) => a - b);
+  return {
+    code: 'PROMPT_INJECTION_SUSPECTED',
+    message: `W dokumencie jest instrukcja dla AI (s. ${listPages(pages)}). Pominęliśmy ją w analizie.`,
+    pages,
+    quotes: instructions.map(({ quote }) => quote),
+  };
+}
+
+export function ungroundedWarning(values: string[]): Warning {
+  return {
+    code: 'UNGROUNDED_REMOVED',
+    message: `Usunęliśmy z wyniku wartości, których nie ma w tekście dokumentu: ${values.join(', ')}.`,
+  };
+}
+
 export function truncatedWarning(): Warning {
   return {
     code: 'TRUNCATED',
