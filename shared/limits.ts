@@ -20,6 +20,9 @@ export const MAX_CHUNKS = 4;
 export const MAX_TEXT_CHARS = CHUNK_CHARS * MAX_CHUNKS;
 export const MAX_PAGE_CHARS = CHUNK_CHARS;
 
+/** A page with fewer non-blank characters counts as a scan: it may still have a stamped number. */
+export const MIN_PAGE_CHARS = 20;
+
 export const MAX_FILE_NAME_CHARS = 255;
 export const MAX_PDF_TITLE_CHARS = 500;
 
