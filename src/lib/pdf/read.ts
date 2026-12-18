@@ -1,15 +1,23 @@
 import workerUrl from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url';
-import { MAX_FILE_NAME_CHARS } from '../../../shared/limits.ts';
+import { MAX_FILE_NAME_CHARS, MAX_OCR_PAGES } from '../../../shared/limits.ts';
 import type { AnalyzeRequest } from '../../../shared/schema/api.ts';
+import { requestOcr } from '../../api/client.ts';
 import { AppError } from '../../api/errors.ts';
 import { extractText } from './extract.ts';
 import { checkFile } from './file.ts';
+import { renderPage } from './render.ts';
+import { addScans } from './scans.ts';
 
 /**
- * Turns the chosen file into a request for the API. Everything happens in the browser:
- * the file itself is never sent anywhere. Throws an AppError when the file cannot be analyzed.
+ * Turns the chosen file into a request for the API. The file never leaves the browser: only its
+ * text is sent, and an image of every page without text. Throws an AppError when the file
+ * cannot be analyzed.
  */
-export async function readPdf(file: File): Promise<AnalyzeRequest> {
+export async function readPdf(
+  file: File,
+  signal: AbortSignal,
+  onScans: (pages: number[]) => void,
+): Promise<AnalyzeRequest> {
   const problem = await checkFile(file);
   if (problem) throw new AppError(problem);
 
@@ -22,7 +30,12 @@ export async function readPdf(file: File): Promise<AnalyzeRequest> {
   });
 
   try {
-    const text = await extractText(await loading.promise);
+    const pdf = await loading.promise;
+    const layer = await extractText(pdf);
+    if (layer.pagesWithoutText.length > 0) onScans(layer.pagesWithoutText.slice(0, MAX_OCR_PAGES));
+    const text = await addScans(layer, async (page) =>
+      requestOcr(await renderPage(pdf, page), signal),
+    );
     if (text.pages.length === 0) throw new AppError('PDF_NO_TEXT');
     return { fileName: file.name.slice(0, MAX_FILE_NAME_CHARS), ...text };
   } catch (error) {

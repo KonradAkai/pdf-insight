@@ -1,11 +1,16 @@
-import { MAX_ANALYZE_BODY_BYTES } from '../shared/limits.ts';
-import { analyzeRequestSchema, type HealthResponse } from '../shared/schema/api.ts';
+import { MAX_ANALYZE_BODY_BYTES, MAX_OCR_BODY_BYTES } from '../shared/limits.ts';
+import {
+  analyzeRequestSchema,
+  ocrRequestSchema,
+  type HealthResponse,
+} from '../shared/schema/api.ts';
 import { analyze } from './analyze.ts';
 import { corsHeaders } from './cors.ts';
 import type { Env } from './env.ts';
 import { ApiError, errorResponse, logServerError } from './errors.ts';
 import { enforceRateLimit, readBody } from './guard.ts';
 import { json } from './http.ts';
+import { readScan } from './ocr.ts';
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
@@ -34,6 +39,12 @@ async function route(request: Request, env: Env, originAllowed: boolean): Promis
     await enforceRateLimit(request, env);
     const document = await readBody(request, MAX_ANALYZE_BODY_BYTES, analyzeRequestSchema);
     return json(await analyze(document, chooseModel(request, env), env));
+  }
+
+  if (endpoint === 'POST /api/ocr') {
+    await enforceRateLimit(request, env);
+    const { image } = await readBody(request, MAX_OCR_BODY_BYTES, ocrRequestSchema);
+    return json(await readScan(image, env));
   }
 
   throw new ApiError('NOT_FOUND');

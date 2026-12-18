@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_PAGE_CHARS, MAX_TEXT_CHARS } from '../../../shared/limits.ts';
+import { MAX_PAGE_CHARS, MAX_TEXT_LAYER_CHARS } from '../../../shared/limits.ts';
 import { extractText, type PdfSource } from './extract.ts';
 
 /** A stand-in for a pdf.js document: one list of lines per page. */
@@ -51,7 +51,7 @@ describe('extractText', () => {
     const page = ['x'.repeat(MAX_PAGE_CHARS)];
     const result = await extractText(fakePdf([page, page, page, page, page, []]));
     const length = result.pages.reduce((sum, { text }) => sum + text.length, 0);
-    expect(length).toBe(MAX_TEXT_CHARS);
+    expect(length).toBe(MAX_TEXT_LAYER_CHARS);
     expect(result.truncated).toBe(true);
     expect(result.pageCount).toBe(6);
     expect(result.pagesWithoutText).toEqual([]); // page 6 was not read, so we claim nothing about it

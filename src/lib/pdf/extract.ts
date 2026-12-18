@@ -1,7 +1,7 @@
 import {
   MAX_PAGE_CHARS,
   MAX_PDF_TITLE_CHARS,
-  MAX_TEXT_CHARS,
+  MAX_TEXT_LAYER_CHARS,
   MIN_PAGE_CHARS,
 } from '../../../shared/limits.ts';
 import type { PageText } from '../../../shared/schema/api.ts';
@@ -27,7 +27,7 @@ export interface ExtractedText {
 export async function extractText(pdf: PdfSource): Promise<ExtractedText> {
   const pages: PageText[] = [];
   const pagesWithoutText: number[] = [];
-  let remainingChars = MAX_TEXT_CHARS;
+  let remainingChars = MAX_TEXT_LAYER_CHARS;
   let truncated = false;
 
   for (let page = 1; page <= pdf.numPages; page++) {

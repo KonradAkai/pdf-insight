@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { listPages } from '../../shared/analysis/warnings.ts';
 import { Button } from './Button.tsx';
 import styles from './ProgressScreen.module.css';
 import { SamplePage } from './SamplePage.tsx';
@@ -7,17 +8,15 @@ import { ScreenTitle } from './ScreenTitle.tsx';
 interface Props {
   fileName: string;
   step: 'reading' | 'analyzing';
+  /** Pages without text that are being read with AI right now. */
+  scans: number[];
   startedAt: number;
   onCancel: () => void;
 }
 
-const STEPS = [
-  { id: 'reading', text: 'Odczyt tekstu z pliku' },
-  { id: 'analyzing', text: 'Analiza treści i sprawdzenie wyniku' },
-] as const;
-
-export function ProgressScreen({ fileName, step, startedAt, onCancel }: Props) {
-  const current = STEPS.findIndex(({ id }) => id === step);
+export function ProgressScreen({ fileName, step, scans, startedAt, onCancel }: Props) {
+  const steps = [readingStep(scans), 'Analiza treści i sprawdzenie wyniku'];
+  const current = step === 'reading' ? 0 : 1;
 
   return (
     <div className={styles.screen}>
@@ -27,8 +26,8 @@ export function ProgressScreen({ fileName, step, startedAt, onCancel }: Props) {
       <div className={styles.content}>
         <ScreenTitle>Czytam {fileName}</ScreenTitle>
         <ol className={styles.steps} aria-live="polite">
-          {STEPS.map(({ id, text }, index) => (
-            <li key={id} className={index === current ? styles.active : styles.waiting}>
+          {steps.map((text, index) => (
+            <li key={index} className={index === current ? styles.active : styles.waiting}>
               {text}
               {index < current && ': gotowe'}
               {index === current && '…'}
@@ -44,6 +43,12 @@ export function ProgressScreen({ fileName, step, startedAt, onCancel }: Props) {
       </div>
     </div>
   );
+}
+
+function readingStep(scans: number[]): string {
+  if (scans.length === 0) return 'Odczyt tekstu z pliku';
+  const pages = listPages(scans);
+  return scans.length === 1 ? `Odczyt skanu ze strony ${pages}` : `Odczyt skanów ze stron ${pages}`;
 }
 
 function Seconds({ since }: { since: number }) {

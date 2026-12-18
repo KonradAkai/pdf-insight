@@ -40,6 +40,7 @@ function Screen() {
         <ProgressScreen
           fileName={state.status === 'reading' ? state.fileName : state.request.fileName}
           step={state.status}
+          scans={state.status === 'reading' ? state.scans : []}
           startedAt={state.startedAt}
           onCancel={goToStart}
         />

@@ -18,12 +18,24 @@ const run = (...actions: Action[]) => actions.reduce<State>(reducer, { status: '
 
 describe('reducer', () => {
   it('goes from the file to the result and measures the time', () => {
-    expect(run(CHOSEN)).toEqual({ status: 'reading', fileName: 'umowa.pdf', startedAt: 1000 });
+    expect(run(CHOSEN)).toEqual({
+      status: 'reading',
+      fileName: 'umowa.pdf',
+      scans: [],
+      startedAt: 1000,
+    });
     expect(run(CHOSEN, READ)).toEqual({ status: 'analyzing', request: REQUEST, startedAt: 1000 });
     expect(run(CHOSEN, READ, { type: 'analyzed', result: validResult(), at: 15_200 })).toEqual({
       status: 'done',
       result: validResult(),
       durationMs: 14_200,
+    });
+  });
+
+  it('says which scans are being read', () => {
+    expect(run(CHOSEN, { type: 'scansFound', pages: [11] })).toMatchObject({
+      status: 'reading',
+      scans: [11],
     });
   });
 

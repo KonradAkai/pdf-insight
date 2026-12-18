@@ -33,12 +33,15 @@ export async function askModel<Answer>(
   messages: ChatMessage[],
   schema: z.ZodType<Answer>,
 ): Promise<ModelAnswer<Answer>> {
-  const first = await callModel(env, model, messages);
+  const ask = (messages: ChatMessage[]) =>
+    callModel(env, model, { messages, ...getModel(model).jsonParams });
+
+  const first = await ask(messages);
   const answer = parseAnswer(first.text, schema);
   if (answer.ok) return { data: answer.data, usage: first.usage };
 
   const repair = repairMessages(first.text, answer.errors);
-  const second = await callModel(env, model, [...messages, ...repair]);
+  const second = await ask([...messages, ...repair]);
   const repaired = parseAnswer(second.text, schema);
   if (!repaired.ok) throw new ApiError('AI_INVALID_OUTPUT');
   return { data: repaired.data, usage: addUsage(first.usage, second.usage) };
@@ -51,15 +54,16 @@ const rawAnswerSchema = z.object({
   usage: z.object({ prompt_tokens: z.number(), completion_tokens: z.number() }),
 });
 
-async function callModel(
+/** One call of the model, with a time limit. Every failure becomes an ApiError. */
+export async function callModel(
   env: Env,
   model: string,
-  messages: ChatMessage[],
+  inputs: Record<string, unknown>,
 ): Promise<{ text: string; usage: AiUsage }> {
-  const inputs = { messages, temperature: 0.1, ...getModel(model).params };
+  const params = { temperature: 0.1, ...getModel(model).params, ...inputs };
   let raw: unknown;
   try {
-    raw = await env.AI.run(model, inputs, {
+    raw = await env.AI.run(model, params, {
       signal: AbortSignal.timeout(AI_TIMEOUT_MS),
       rejectIfBusy: true,
     });

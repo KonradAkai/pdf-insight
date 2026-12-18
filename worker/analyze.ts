@@ -4,6 +4,7 @@ import { removeDuplicates } from '../shared/analysis/merge.ts';
 import {
   injectionWarning,
   noTextPagesWarning,
+  ocrWarning,
   truncatedWarning,
   ungroundedWarning,
   type FoundInstruction,
@@ -50,6 +51,8 @@ export async function analyze(
 
   const warnings: Warning[] = [];
   if (instructions.length > 0) warnings.push(injectionWarning(instructions));
+  const ocrPages = request.pages.filter(({ source }) => source === 'ocr').map(({ page }) => page);
+  if (ocrPages.length > 0) warnings.push(ocrWarning(ocrPages));
   if (request.pagesWithoutText.length > 0) {
     warnings.push(noTextPagesWarning(request.pagesWithoutText));
   }
@@ -78,7 +81,7 @@ export async function analyze(
       analyzedAt: new Date().toISOString(),
       durationMs: Date.now() - startedAt,
       chunks: parts.length,
-      ocrPages: request.pages.filter(({ source }) => source === 'ocr').map(({ page }) => page),
+      ocrPages,
       truncated: request.truncated,
       usage: {
         ...usage,

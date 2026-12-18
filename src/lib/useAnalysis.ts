@@ -7,23 +7,27 @@ import { saveToHistory } from './history.ts';
 import { readPdf } from './pdf/read.ts';
 import { reducer, type Action } from './state.ts';
 
+type Report = (action: Action) => void;
+
 /** Runs one analysis at a time and describes its progress as a state, see state.ts. */
 export function useAnalysis() {
   const [state, dispatch] = useReducer(reducer, { status: 'idle' });
   const running = useRef<AbortController | null>(null);
 
-  async function run(getRequest: () => Promise<AnalyzeRequest>): Promise<void> {
+  async function run(
+    getRequest: (signal: AbortSignal, report: Report) => Promise<AnalyzeRequest>,
+  ): Promise<void> {
     running.current?.abort();
     const controller = new AbortController();
     running.current = controller;
     const { signal } = controller;
     // After "Anuluj" the old analysis may still answer. It must not change the screen.
-    const report = (action: Action) => {
+    const report: Report = (action) => {
       if (!signal.aborted) dispatch(action);
     };
 
     try {
-      const request = await getRequest();
+      const request = await getRequest(signal, report);
       report({ type: 'textRead', request });
       const result = await requestAnalysis(request, signal);
       saveToHistory(result);
@@ -41,7 +45,11 @@ export function useAnalysis() {
       return;
     }
     dispatch({ type: 'fileChosen', fileName: file.name, at: Date.now() });
-    void run(() => readPdf(file));
+    void run((signal, report) =>
+      readPdf(file, signal, (pages) => {
+        report({ type: 'scansFound', pages });
+      }),
+    );
   }
 
   function retry(): void {

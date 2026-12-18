@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { AnalyzeRequest } from '../../shared/schema/api.ts';
 import { validResult } from '../../shared/schema/fixtures.ts';
-import { requestAnalysis } from './client.ts';
+import { requestAnalysis, requestOcr } from './client.ts';
 
 const REQUEST: AnalyzeRequest = {
   fileName: 'umowa.pdf',
@@ -52,5 +52,16 @@ describe('requestAnalysis', () => {
   ])('reports %s', async (_name, error, code) => {
     vi.spyOn(globalThis, 'fetch').mockRejectedValue(error);
     await expect(analyze()).rejects.toMatchObject({ code });
+  });
+});
+
+describe('requestOcr', () => {
+  it('sends the image and returns its text', async () => {
+    const fetchMock = answerWith({ text: 'Treść skanu' });
+    const image = 'data:image/jpeg;base64,AAAA';
+    await expect(requestOcr(image, new AbortController().signal)).resolves.toBe('Treść skanu');
+    const [url, options] = fetchMock.mock.calls[0] ?? [];
+    expect(url).toMatch(/\/api\/ocr$/);
+    expect(options?.body).toBe(JSON.stringify({ image }));
   });
 });

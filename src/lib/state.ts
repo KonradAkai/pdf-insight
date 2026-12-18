@@ -5,7 +5,8 @@ import type { AppErrorCode } from '../api/errors.ts';
 /** One analysis from the file to the result. Each state has only the data that exists in it. */
 export type State =
   | { status: 'idle' }
-  | { status: 'reading'; fileName: string; startedAt: number }
+  /** scans: numbers of the pages without text that are being read with AI. */
+  | { status: 'reading'; fileName: string; scans: number[]; startedAt: number }
   | { status: 'analyzing'; request: AnalyzeRequest; startedAt: number }
   /** durationMs is null for a result opened from the history. */
   | { status: 'done'; result: AnalysisResult; durationMs: number | null }
@@ -14,6 +15,7 @@ export type State =
 /** "at" is the time of the event. The reducer stays pure, so it never reads the clock. */
 export type Action =
   | { type: 'fileChosen'; fileName: string; at: number }
+  | { type: 'scansFound'; pages: number[] }
   | { type: 'textRead'; request: AnalyzeRequest }
   | { type: 'analyzed'; result: AnalysisResult; at: number }
   | { type: 'opened'; result: AnalysisResult }
@@ -24,7 +26,10 @@ export type Action =
 export function reducer(state: State, action: Action): State {
   switch (action.type) {
     case 'fileChosen':
-      return { status: 'reading', fileName: action.fileName, startedAt: action.at };
+      return { status: 'reading', fileName: action.fileName, scans: [], startedAt: action.at };
+
+    case 'scansFound':
+      return state.status === 'reading' ? { ...state, scans: action.pages } : state;
 
     case 'textRead':
       if (state.status !== 'reading') return state;

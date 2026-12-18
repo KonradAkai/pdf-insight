@@ -1,5 +1,8 @@
 import type { AiResponse } from '../../shared/schema/ai.ts';
 
+/** A synthetic text of a scanned page for AI_MODE=mock. */
+export const MOCK_SCAN = 'Załącznik nr 1. Protokół przekazania lokalu z 1 czerwca 2026 r.';
+
 /** A synthetic answer for AI_MODE=mock. It lets us work on the UI without using neurons. */
 export const MOCK_ANSWER: AiResponse = {
   language: 'pl',

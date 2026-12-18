@@ -3,6 +3,8 @@ interface ModelConfig {
   /** Neurons per million tokens, from the Workers AI price list. */
   neurons: { input: number; output: number };
   params: Record<string, unknown>;
+  /** Added when the answer must be JSON, for models that support it. */
+  jsonParams?: Record<string, unknown>;
 }
 
 /** Enough for 5 sentences, 25 amounts and 20 dates. The default limit of 256 would cut the JSON. */
@@ -13,9 +15,9 @@ const MODELS: Record<string, ModelConfig> = {
     neurons: { input: 9091, output: 27273 },
     params: {
       max_completion_tokens: MAX_OUTPUT_TOKENS,
-      response_format: { type: 'json_object' },
       chat_template_kwargs: { enable_thinking: false }, // reasoning would cost time and neurons
     },
+    jsonParams: { response_format: { type: 'json_object' } },
   },
   '@cf/mistralai/mistral-small-3.1-24b-instruct': {
     neurons: { input: 31876, output: 50488 },

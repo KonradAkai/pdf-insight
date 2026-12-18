@@ -31,7 +31,8 @@ export const ERROR_MESSAGES: Record<AppErrorCode, string> = {
   FILE_TOO_MANY: 'Wgraj jeden plik. Każdy dokument analizujemy osobno.',
   PDF_PASSWORD: 'Ten PDF jest zabezpieczony hasłem. Zapisz go bez hasła i wgraj ponownie.',
   PDF_INVALID: 'Nie można otworzyć tego PDF-u, prawdopodobnie jest uszkodzony. Wybierz inny plik.',
-  PDF_NO_TEXT: 'W tym PDF-ie nie ma tekstu, są tylko obrazy stron. Wgraj wersję z tekstem.',
+  PDF_NO_TEXT:
+    'Nie znaleźliśmy tekstu w tym PDF-ie. Wgraj wersję z tekstem albo wyraźniejszy skan.',
 
   NETWORK: 'Nie ma połączenia z serwerem. Sprawdź internet i spróbuj ponownie.',
   RATE_LIMITED: 'Za dużo analiz w krótkim czasie. Spróbuj za minutę.',

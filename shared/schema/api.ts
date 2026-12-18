@@ -40,6 +40,13 @@ export const analyzeRequestSchema = z
     'Page number outside the document',
   );
 
+/** One scanned page. Only an embedded image is allowed, so the model never opens an address. */
+export const ocrRequestSchema = z.object({
+  image: z.string().startsWith('data:image/jpeg;base64,'),
+});
+
+export const ocrResponseSchema = z.object({ text: z.string() });
+
 export const API_ERROR_CODES = [
   'ORIGIN_NOT_ALLOWED',
   'NOT_FOUND',
@@ -67,5 +74,6 @@ export const healthResponseSchema = z.object({
 export type PageText = z.infer<typeof pageTextSchema>;
 export type AnalyzeRequest = z.infer<typeof analyzeRequestSchema>;
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];
+export type OcrResponse = z.infer<typeof ocrResponseSchema>;
 export type ErrorResponse = z.infer<typeof errorResponseSchema>;
 export type HealthResponse = z.infer<typeof healthResponseSchema>;

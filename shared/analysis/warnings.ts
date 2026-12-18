@@ -10,6 +10,14 @@ export function noTextPagesWarning(pages: number[]): Warning {
   return { code: 'NO_TEXT_PAGES', message, pages };
 }
 
+export function ocrWarning(pages: number[]): Warning {
+  const message =
+    pages.length === 1
+      ? `Strona ${listPages(pages)} to skan. Odczytaliśmy ją automatycznie, więc porównaj dane z oryginałem.`
+      : `Strony ${listPages(pages)} to skany. Odczytaliśmy je automatycznie, więc porównaj dane z oryginałem.`;
+  return { code: 'OCR_USED', message, pages };
+}
+
 export interface FoundInstruction {
   page: number;
   quote: string;
@@ -43,7 +51,7 @@ export function truncatedWarning(): Warning {
  * [3, 4, 9] -> "3, 4 i 9". Intl.ListFormat would do the same, but loading its data takes 17 ms
  * on first use, and the Worker has only 10 ms of CPU time per request.
  */
-function listPages(pages: number[]): string {
+export function listPages(pages: number[]): string {
   const allButLast = pages.slice(0, -1).join(', ');
   const last = String(pages.at(-1));
   return allButLast ? `${allButLast} i ${last}` : last;

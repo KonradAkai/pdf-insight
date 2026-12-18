@@ -21,9 +21,9 @@ export function StartScreen({ returning, onFiles, onOpen }: Props) {
         {returning ? <ScreenTitle>{TITLE}</ScreenTitle> : <h1>{TITLE}</h1>}
         <UploadZone buttonText="Wybierz plik PDF" onFiles={onFiles} />
         <p className={styles.privacy}>
-          Plik zostaje w Twojej przeglądarce. Do analizy wysyłamy tylko odczytany z niego tekst.
-          Przetwarza go Cloudflare Workers AI, a my go nie zapisujemy. Historia wyników jest tylko w
-          tej przeglądarce.
+          Plik zostaje w Twojej przeglądarce. Do analizy wysyłamy odczytany z niego tekst, a przy
+          skanach obraz strony. Przetwarza je Cloudflare Workers AI, a my ich nie zapisujemy.
+          Historia wyników jest tylko w tej przeglądarce.
         </p>
         <HistoryPanel onOpen={onOpen} />
       </div>

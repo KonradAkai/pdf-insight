@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { noTextPagesWarning } from './warnings.ts';
+import { noTextPagesWarning, ocrWarning } from './warnings.ts';
 
 describe('noTextPagesWarning', () => {
   it.each([
@@ -10,5 +10,15 @@ describe('noTextPagesWarning', () => {
     const warning = noTextPagesWarning(pages);
     expect(warning.message).toContain(expected);
     expect(warning.pages).toEqual(pages);
+  });
+});
+
+describe('ocrWarning', () => {
+  it.each([
+    [[11], 'Strona 11 to skan'],
+    [[3, 4], 'Strony 3 i 4 to skany'],
+  ])('names the scanned pages %j', (pages, expected) => {
+    expect(ocrWarning(pages).message).toContain(expected);
+    expect(ocrWarning(pages).pages).toEqual(pages);
   });
 });

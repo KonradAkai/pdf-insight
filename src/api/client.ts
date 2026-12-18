@@ -1,9 +1,11 @@
 import {
   errorResponseSchema,
   healthResponseSchema,
+  ocrResponseSchema,
   type AnalyzeRequest,
 } from '../../shared/schema/api.ts';
 import { analysisResultSchema, type AnalysisResult } from '../../shared/schema/result.ts';
+import type { z } from 'zod';
 import { AppError } from './errors.ts';
 
 const API_URL = import.meta.env.VITE_API_URL;
@@ -12,18 +14,17 @@ const API_URL = import.meta.env.VITE_API_URL;
 const TIMEOUT_MS = 60_000;
 
 /** Sends the text of a document and returns a result that matches the schema, or an AppError. */
-export async function requestAnalysis(
+export function requestAnalysis(
   request: AnalyzeRequest,
   signal: AbortSignal,
 ): Promise<AnalysisResult> {
-  const { ok, body } = await post('/api/analyze', request, signal);
-  if (!ok) {
-    const error = errorResponseSchema.safeParse(body);
-    throw new AppError(error.success ? error.data.error.code : 'INTERNAL');
-  }
-  const result = analysisResultSchema.safeParse(body);
-  if (!result.success) throw new AppError('RESPONSE_INVALID');
-  return result.data;
+  return call('/api/analyze', request, analysisResultSchema, signal);
+}
+
+/** Sends an image of a scanned page and returns its text. */
+export async function requestOcr(image: string, signal: AbortSignal): Promise<string> {
+  const { text } = await call('/api/ocr', { image }, ocrResponseSchema, signal);
+  return text;
 }
 
 /** Returns the deployed version of the API, or null when it does not answer. */
@@ -34,6 +35,23 @@ export async function fetchApiVersion(): Promise<string | null> {
   } catch {
     return null;
   }
+}
+
+/** Every answer is checked: an error has a known code, a success matches the schema. */
+async function call<Answer>(
+  path: string,
+  data: unknown,
+  schema: z.ZodType<Answer>,
+  signal: AbortSignal,
+): Promise<Answer> {
+  const { ok, body } = await post(path, data, signal);
+  if (!ok) {
+    const error = errorResponseSchema.safeParse(body);
+    throw new AppError(error.success ? error.data.error.code : 'INTERNAL');
+  }
+  const answer = schema.safeParse(body);
+  if (!answer.success) throw new AppError('RESPONSE_INVALID');
+  return answer.data;
 }
 
 async function post(path: string, data: unknown, signal: AbortSignal) {
