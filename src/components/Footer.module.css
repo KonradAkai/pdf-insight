@@ -1,0 +1,8 @@
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.5rem;
+  padding-top: 3rem;
+  font-size: 0.9rem;
+  color: var(--ink-soft);
+}

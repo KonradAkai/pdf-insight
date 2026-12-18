@@ -1,0 +1,147 @@
+import type { ReactNode } from 'react';
+import type { AnalysisResult } from '../../shared/schema/result.ts';
+import { downloadJson } from '../lib/download.ts';
+import {
+  formatAmount,
+  formatDate,
+  formatPages,
+  formatSeconds,
+  languageName,
+} from '../lib/format.ts';
+import { Button } from './Button.tsx';
+import { JsonPreview } from './JsonPreview.tsx';
+import { Mark } from './Mark.tsx';
+import styles from './ResultScreen.module.css';
+import { ScreenTitle } from './ScreenTitle.tsx';
+import { ValueTable } from './ValueTable.tsx';
+import { WarningsPanel } from './WarningsPanel.tsx';
+
+interface Props {
+  result: AnalysisResult;
+  /** From choosing the file to the result. Unknown for a result opened from the history. */
+  durationMs: number | null;
+  onReset: () => void;
+}
+
+export function ResultScreen({ result, durationMs, onReset }: Props) {
+  const { document, entities, meta } = result;
+
+  return (
+    <article className={styles.sheet}>
+      <header className={styles.header}>
+        <ScreenTitle>{document.title ?? document.fileName}</ScreenTitle>
+        <dl className={styles.facts}>
+          <Fact name="Rodzaj">{document.type}</Fact>
+          {document.date && <Fact name="Data">{formatDate(document.date)}</Fact>}
+          <Fact name="Język">{languageName(document.language)}</Fact>
+          <Fact name="Długość">{formatPages(document.pages)}</Fact>
+          <Fact name="Plik">{document.fileName}</Fact>
+          {durationMs !== null && <Fact name="Gotowe w">{formatSeconds(durationMs)}</Fact>}
+          {meta.model === 'mock' && <Fact name="MOCK">przykładowe dane, bez AI</Fact>}
+        </dl>
+        <div className={styles.actions}>
+          <Button
+            onClick={() => {
+              downloadJson(result);
+            }}
+          >
+            Pobierz JSON
+          </Button>
+          <Button variant="secondary" onClick={onReset}>
+            Analizuj inny plik
+          </Button>
+        </div>
+      </header>
+
+      <WarningsPanel warnings={result.warnings} />
+
+      <div className={styles.columns}>
+        <div className={styles.column}>
+          <Section title="Podsumowanie">
+            <p className={styles.summary}>{result.summary}</p>
+          </Section>
+          <Section title="Najważniejsze punkty">
+            <ul className={styles.points}>
+              {result.keyPoints.map((point) => (
+                <li key={point}>{point}</li>
+              ))}
+            </ul>
+          </Section>
+          <Section title="Kwoty" isEmpty={result.amounts.length === 0}>
+            <ValueTable
+              kind="amount"
+              headers={['Kwota', 'Czego dotyczy']}
+              rows={result.amounts.map(({ value, currency, context }) => ({
+                value: formatAmount(value, currency),
+                context,
+              }))}
+            />
+          </Section>
+        </div>
+
+        <div className={styles.column}>
+          <Section title="Daty" isEmpty={result.dates.length === 0}>
+            <ValueTable
+              kind="date"
+              headers={['Data', 'Wydarzenie']}
+              rows={result.dates.map(({ date, context }) => ({ value: formatDate(date), context }))}
+            />
+          </Section>
+          <Section title="Organizacje" isEmpty={entities.organizations.length === 0}>
+            <Names names={entities.organizations} />
+          </Section>
+          <Section title="Osoby" isEmpty={entities.people.length === 0}>
+            <Names names={entities.people} />
+          </Section>
+          <Section title="Słowa kluczowe" isEmpty={result.keywords.length === 0}>
+            <ul className={styles.keywords}>
+              {result.keywords.map((keyword) => (
+                <li key={keyword}>
+                  <Mark kind="keyword">{keyword}</Mark>
+                </li>
+              ))}
+            </ul>
+          </Section>
+        </div>
+      </div>
+
+      <JsonPreview result={result} />
+    </article>
+  );
+}
+
+function Fact({ name, children }: { name: string; children: ReactNode }) {
+  return (
+    <div>
+      <dt>{name}</dt>
+      <dd>{children}</dd>
+    </div>
+  );
+}
+
+interface SectionProps {
+  title: string;
+  isEmpty?: boolean;
+  children: ReactNode;
+}
+
+function Section({ title, isEmpty = false, children }: SectionProps) {
+  return (
+    <section className={styles.section}>
+      <h2>{title}</h2>
+      {isEmpty ? <p className={styles.empty}>Brak w dokumencie</p> : children}
+    </section>
+  );
+}
+
+function Names({ names }: { names: string[] }) {
+  return (
+    <ul className={styles.names}>
+      {names.map((name) => (
+        <li key={name}>
+          <Mark kind="name">{name}</Mark>
+        </li>
+      ))}
+    </ul>
+  );
+}

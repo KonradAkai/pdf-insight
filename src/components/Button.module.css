@@ -1,0 +1,28 @@
+.primary,
+.secondary {
+  display: inline-block;
+  padding: 0.6rem 1.15rem;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius);
+  font-weight: 650;
+  line-height: 1.3;
+  cursor: pointer;
+}
+
+.primary {
+  color: var(--paper);
+  background: var(--ink);
+}
+
+.primary:hover {
+  background: #2d3868;
+}
+
+.secondary {
+  color: var(--ink);
+  background: transparent;
+}
+
+.secondary:hover {
+  background: var(--desk);
+}

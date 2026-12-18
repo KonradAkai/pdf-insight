@@ -1,0 +1,16 @@
+.preview summary {
+  width: fit-content;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.code {
+  max-height: 28rem;
+  margin: 0.75rem 0 0;
+  padding: 1rem 1.25rem;
+  border-radius: var(--radius);
+  font-size: 0.85rem;
+  line-height: 1.5;
+  background: var(--desk);
+  overflow: auto;
+}

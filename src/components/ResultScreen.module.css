@@ -1,0 +1,97 @@
+.sheet {
+  display: grid;
+  gap: 2.25rem;
+  padding: clamp(1.25rem, 4vw, 3rem);
+  border-radius: var(--radius);
+  background: var(--paper);
+}
+
+.header {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.header h1 {
+  max-width: 24ch;
+  font-size: clamp(1.5rem, 1.1rem + 1.8vw, 2.25rem);
+  overflow-wrap: anywhere;
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 2rem;
+}
+
+.facts dt {
+  font-size: 0.9rem;
+  color: var(--ink-soft);
+}
+
+.facts dd {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.columns {
+  display: grid;
+  gap: 2.25rem;
+}
+
+.column {
+  display: grid;
+  align-content: start;
+  gap: 2.25rem;
+  min-width: 0;
+}
+
+@media (width >= 60rem) {
+  .columns {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    column-gap: 3.5rem;
+  }
+}
+
+.section {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.summary {
+  max-width: 68ch;
+  font-size: 1.1rem;
+}
+
+.points {
+  display: grid;
+  gap: 0.5rem;
+  max-width: 68ch;
+  padding-left: 1.2rem;
+  list-style: disc;
+}
+
+.points ::marker {
+  color: var(--ink-soft);
+}
+
+.names {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.keywords {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.1rem;
+  padding-left: 0.3rem;
+}
+
+.empty {
+  color: var(--ink-soft);
+}

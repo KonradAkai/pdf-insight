@@ -1,0 +1,30 @@
+.screen {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.sample {
+  display: none;
+}
+
+@media (width >= 48rem) {
+  .screen {
+    grid-template-columns: minmax(0, 1fr) 15rem;
+    align-items: center;
+    column-gap: 4rem;
+  }
+
+  .sample {
+    display: block;
+    transform: rotate(2deg);
+  }
+}
+
+.content {
+  display: grid;
+  gap: 1.75rem;
+}
+
+.privacy {
+  max-width: 65ch;
+}

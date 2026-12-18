@@ -1,0 +1,48 @@
+.screen {
+  display: grid;
+  gap: 2rem;
+}
+
+.content {
+  display: grid;
+  justify-items: start;
+  gap: 1.25rem;
+}
+
+.content h1 {
+  overflow-wrap: anywhere;
+}
+
+.steps {
+  display: grid;
+  gap: 0.6rem;
+  font-size: 1.15rem;
+}
+
+.waiting {
+  color: var(--ink-soft);
+}
+
+.active {
+  font-weight: 650;
+}
+
+.sample {
+  width: 9rem;
+}
+
+.time {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (width >= 48rem) {
+  .screen {
+    grid-template-columns: 15rem minmax(0, 1fr);
+    align-items: center;
+    column-gap: 4rem;
+  }
+
+  .sample {
+    width: auto;
+  }
+}

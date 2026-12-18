@@ -1,3 +1,4 @@
+import { execSync } from 'node:child_process';
 import react from '@vitejs/plugin-react';
 import { defineConfig, loadEnv, type Plugin } from 'vite';
 
@@ -9,8 +10,18 @@ export default defineConfig(({ mode }) => {
     // GitHub Pages serves the app from /pdf-insight/. Dev uses the same path to catch broken URLs early.
     base: '/pdf-insight/',
     plugins: [react(), contentSecurityPolicy(apiUrl)],
+    define: { 'import.meta.env.VITE_APP_VERSION': JSON.stringify(currentCommit()) },
   };
 });
+
+/** Shown in the footer. A copy of the code downloaded as a ZIP has no git history. */
+function currentCommit(): string {
+  try {
+    return execSync('git rev-parse --short=7 HEAD', { encoding: 'utf8', stdio: 'pipe' }).trim();
+  } catch {
+    return 'dev';
+  }
+}
 
 /**
  * The page shows text from unknown files, so the browser may load code only from our own origin

@@ -1,0 +1,31 @@
+.table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.table th {
+  padding: 0 0 0.35rem;
+  font-size: 0.9rem;
+  font-weight: 400;
+  text-align: left;
+  color: var(--ink-soft);
+}
+
+.table td {
+  padding: 0.45rem 0;
+  border-top: 1px solid var(--line);
+  vertical-align: top;
+}
+
+.value {
+  width: 1%;
+  padding-right: 1.4rem !important;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* The decimal commas line up, so amounts are easy to compare. */
+.amount {
+  text-align: right !important;
+}

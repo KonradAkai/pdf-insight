@@ -1,8 +1,69 @@
+import { useEffect, useState } from 'react';
+import styles from './App.module.css';
+import { ErrorScreen } from './components/ErrorScreen.tsx';
+import { Footer } from './components/Footer.tsx';
+import { ProgressScreen } from './components/ProgressScreen.tsx';
+import { ResultScreen } from './components/ResultScreen.tsx';
+import { StartScreen } from './components/StartScreen.tsx';
+import { useAnalysis } from './lib/useAnalysis.ts';
+
 export function App() {
+  useIgnoredDrops();
+
   return (
-    <main>
-      <h1>PDF Insight</h1>
-      <p>Wgraj PDF, a dostaniesz streszczenie, kluczowe dane i plik JSON.</p>
-    </main>
+    <div className={styles.page}>
+      <header className={styles.brand}>PDF Insight</header>
+      <main className={styles.main}>
+        <Screen />
+      </main>
+      <Footer />
+    </div>
   );
+}
+
+/** One screen for every state of the analysis. */
+function Screen() {
+  const { state, start, retry, reset } = useAnalysis();
+  const [returning, setReturning] = useState(false);
+
+  function goToStart() {
+    setReturning(true);
+    reset();
+  }
+
+  switch (state.status) {
+    case 'idle':
+      return <StartScreen returning={returning} onFiles={start} />;
+    case 'reading':
+    case 'analyzing':
+      return (
+        <ProgressScreen
+          fileName={state.status === 'reading' ? state.fileName : state.request.fileName}
+          step={state.status}
+          startedAt={state.startedAt}
+          onCancel={goToStart}
+        />
+      );
+    case 'done':
+      return (
+        <ResultScreen result={state.result} durationMs={state.durationMs} onReset={goToStart} />
+      );
+    case 'error':
+      return <ErrorScreen code={state.code} onRetry={state.request && retry} onFiles={start} />;
+  }
+}
+
+/** By default a browser opens a dropped file, which would replace this page with the PDF. */
+function useIgnoredDrops() {
+  useEffect(() => {
+    const listeners = new AbortController();
+    const ignore = (event: DragEvent) => {
+      event.preventDefault();
+    };
+    window.addEventListener('dragover', ignore, { signal: listeners.signal });
+    window.addEventListener('drop', ignore, { signal: listeners.signal });
+    return () => {
+      listeners.abort();
+    };
+  }, []);
 }

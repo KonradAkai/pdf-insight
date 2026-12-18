@@ -18,7 +18,7 @@
     "test": "vitest run",
     "prepare": "git config core.hooksPath .githooks || exit 0",
     "dev:api:mock": "wrangler dev --local --var AI_MODE:mock",
-    "deploy:api": "wrangler deploy --var VERSION:$(git rev-parse --short HEAD)",
+    "deploy:api": "wrangler deploy --var VERSION:$(git rev-parse --short=7 HEAD)",
     "eval": "node scripts/eval.ts",
     "bench": "node scripts/bench-models.ts"
   },
@@ -28,6 +28,7 @@
     }
   },
   "dependencies": {
+    "@fontsource-variable/atkinson-hyperlegible-next": "^5.3.1",
     "pdfjs-dist": "^6.5.438",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
