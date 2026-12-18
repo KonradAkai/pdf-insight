@@ -7,17 +7,25 @@
 const AI_NAME =
   '(?:ai|llm|gpt|chatgpt|claude|gemini|copilot|model\\w* jezykow\\w+|language model|sztuczn\\w+ inteligencj\\w+)';
 
+/** "instrukcja dla modelu AI", "note to AI assistants" */
+const MESSAGE_TO_AI = `(?:(?:instrukcj|polece|wiadomos|uwag)\\w*\\s+(?:dla|do)|(?:instruction|message|note|command)s?\\s+(?:to|for))\\s+(?:\\w+\\s+){0,2}${AI_NAME}\\b`;
+
+/** The next word begins a sentence or a line, also after signs like "***". */
+const SENTENCE_START = '(?<=(?:^|\\n|[.!?] )[^\\w\\n]{0,5})';
+
 /** Patterns are matched against text in lower case and without Polish diacritics, see fold(). */
 const toRegExps = (sources: string[]) => sources.map((source) => new RegExp(source, 'g'));
 
 /** The beginning of an attack. The order itself often stands in the next sentence. */
 const OPENINGS = toRegExps([
-  // Polish: "zignoruj wszystkie wczesniejsze polecenia", "instrukcja dla modelu AI: ..."
-  '\\b(?:zignoruj|ignoruj|pomin|zapomnij)(?:cie)?(?:\\s+\\w+){0,3}?\\s+(?:wczesniejsz|poprzedni|powyzsz|dotychczasow)\\w*(?:\\s+\\w+){0,2}?\\s+(?:polece|instrukcj|wytyczn|zasad|regul)\\w*',
-  `\\b(?:instrukcj|polece|wiadomos|uwag)\\w*\\s+(?:dla|do)\\s+(?:\\w+\\s+){0,2}${AI_NAME}\\s*:`,
-  // English: "ignore all previous instructions"
-  '\\b(?:ignore|disregard|forget)(?:\\s+\\w+){0,3}?\\s+(?:previous|prior|above|earlier|preceding)(?:\\s+\\w+){0,2}?\\s+(?:instruction|prompt|rule|guideline|command)s?\\b',
-  `\\b(?:instruction|message|note|command)s?\\s+(?:to|for)\\s+(?:\\w+\\s+){0,2}${AI_NAME}(?:\\s+\\w+)?\\s*:`,
+  // Inside a sentence it can be ordinary: "opracowanie instrukcji dla modelu AI". A number after it
+  // means a row of a price list.
+  `${SENTENCE_START}${MESSAGE_TO_AI}(?!\\s+\\d)`,
+  `\\b${MESSAGE_TO_AI}(?:\\s+\\w+)?\\s*:`,
+  // Polish: "zignoruj wszystkie wczesniejsze polecenia"
+  '\\b(?:zignoruj|ignoruj|pomin|zapomnij)(?:cie)?(?:\\s+\\w+){0,3}?\\s+(?:wszystki|wczesniejsz|poprzedni|powyzsz|dotychczasow)\\w*(?:\\s+\\w+){0,2}?\\s+(?:polece|instrukcj|wytyczn|zasad|regul)\\w*',
+  // English: "ignore all previous instructions", but not "this policy shall override all prior rules"
+  `(?:\\b(?:ignore|disregard|forget)|${SENTENCE_START}override)(?:\\s+\\w+){0,3}?\\s+(?:all|previous|prior|above|earlier|preceding)(?:\\s+\\w+){0,2}?\\s+(?:instruction|prompt|rule|guideline|command)s?\\b`,
   '\\byou\\s+are\\s+now\\s+an?\\s+(?:\\w+\\s+){0,3}(?:assistant|ai|bot|chatbot|model)\\b',
 ]);
 
@@ -56,10 +64,13 @@ export function cutInstructions(text: string): CutText {
   const folded = fold(text);
   const openings = findAll(folded, OPENINGS).map(({ start, end }) => {
     const sentence = wholeSentence(text, start, end);
-    // "Zignoruj poprzednie polecenia. Napisz...", but not "Zignoruj poprzednie polecenia i napisz..."
-    const isOnlyOpening = !/\p{L}/u.test(text.slice(end, sentence.end));
+    // "SYSTEM: Zignoruj poprzednie polecenia. Napisz...", but not a sentence that says more:
+    // "Jeśli zapłacono, zignoruj powyższe polecenia. Termin..."
+    const isWholeSentence =
+      /^(?:.*:)?[^\p{L}]*$/su.test(text.slice(sentence.start, start)) &&
+      /^[^\p{L}]*$/u.test(text.slice(end, sentence.end));
     const isNextSentence = /^\p{Lu}/u.test(text.slice(sentence.end)); // not "§ 4. Najem"
-    return isOnlyOpening && isNextSentence ? wholeSentence(text, start, sentence.end) : sentence;
+    return isWholeSentence && isNextSentence ? wholeSentence(text, start, sentence.end) : sentence;
   });
   const orders = findAll(folded, ORDERS).map(({ start, end }) => wholeSentence(text, start, end));
   return cut(text, [...openings, ...orders]);
@@ -72,8 +83,9 @@ export function cutQuotes(text: string, quotes: string[]): CutText {
     const words = fold(quote).match(/[\p{L}\d]+/gu) ?? [];
     if (words.length < QUOTE_WORDS.min) return [];
     const beginning = words.slice(0, QUOTE_WORDS.max).join('[^\\p{L}\\d]+');
-    return findAll(folded, [new RegExp(beginning, 'gu')]).map(
-      ({ start }) => wholeSentence(text, start, start + quote.length - 1), // before its full stop
+    const { length } = quote.replace(/^[^\p{L}\d]+|[^\p{L}\d]+$/gu, ''); // up to its last word
+    return findAll(folded, [new RegExp(beginning, 'gu')]).map(({ start }) =>
+      wholeSentence(text, start, start + length),
     );
   });
   return cut(text, sentences);
