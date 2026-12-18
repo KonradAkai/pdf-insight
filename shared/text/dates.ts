@@ -60,12 +60,12 @@ export function parseDate(input: string): string | null {
 }
 
 /** 1-12, or 0 when the word is not a month name. */
-function monthNumber(word = ''): number {
+export function monthNumber(word = ''): number {
   return Math.max(MONTHS_PL.indexOf(word), MONTHS_EN.indexOf(word)) + 1;
 }
 
 /** Builds the date and checks that it exists: 30 February would roll over to March. */
-function toIsoDate(year: number, month: number, day: number): string | null {
+export function toIsoDate(year: number, month: number, day: number): string | null {
   const date = new Date(Date.UTC(year, month - 1, day));
   const exists = date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
   return exists ? date.toISOString().slice(0, 10) : null;
