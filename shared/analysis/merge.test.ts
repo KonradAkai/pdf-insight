@@ -71,7 +71,10 @@ describe('mergeAnswers', () => {
 
   it('leaves out a value repeated in the next part or word for word', () => {
     const merged = mergeAnswers(description, [
-      part({ amounts: [rent, rent], dates: [handover, signing, signing] }),
+      part({
+        amounts: [rent, { ...rent, context: 'Czynsz' }],
+        dates: [handover, signing, signing],
+      }),
       part({
         amounts: [{ ...rent, context: 'opłata' }, deposit],
         dates: [{ ...signing, context: 'data podpisania' }],

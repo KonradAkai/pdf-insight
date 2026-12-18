@@ -35,7 +35,7 @@ function joinLists<Item extends { context: string }>(
   return lists.flatMap((list) => {
     const added = list.filter((item) => !listed.has(getValue(item)));
     for (const item of added) listed.add(getValue(item));
-    return uniqueBy(added, (item) => `${getValue(item)} ${item.context}`);
+    return uniqueBy(added, (item) => `${getValue(item)} ${item.context.toLowerCase()}`);
   });
 }
 
