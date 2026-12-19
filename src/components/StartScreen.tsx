@@ -15,7 +15,8 @@ interface Props {
   onOpen: (result: AnalysisResult) => void;
 }
 
-const TITLE = 'Wgraj PDF. Zakreślę to, co ważne.';
+// The space that does not break keeps the second sentence together on a tablet.
+const TITLE = 'Wgraj PDF. Zakreślę\u00a0to, co ważne.';
 
 export function StartScreen({ returning, onFiles, onOpen }: Props) {
   const isTarget = useFileDrop(onFiles);
