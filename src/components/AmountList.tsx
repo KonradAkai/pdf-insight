@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react';
 import type { AnalysisResult } from '../../shared/schema/result.ts';
 import { groupAmounts } from '../lib/amounts.ts';
-import { formatAmount } from '../lib/format.ts';
+import { formatAmount, keepTogether } from '../lib/format.ts';
 import styles from './AmountList.module.css';
 
 interface Props {
@@ -29,7 +29,7 @@ export function AmountList({ amounts, contextLanguage }: Props) {
               >
                 <span className={styles.value}>{formatAmount(value, currency)}</span>
                 <span className={styles.context} lang={contextLanguage}>
-                  {context}
+                  {keepTogether(context)}
                 </span>
               </li>
             ))}

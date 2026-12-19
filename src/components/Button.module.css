@@ -23,14 +23,17 @@
   background: var(--paper);
 }
 
-.primary:hover {
-  background: var(--mark-date);
-}
-
 .secondary {
   background: rgb(255 255 255 / 0.14);
 }
 
-.secondary:hover {
-  background: rgb(255 255 255 / 0.26);
+/* On a touch screen the button would stay in this colour after a tap. */
+@media (hover: hover) {
+  .primary:hover {
+    background: var(--mark-date);
+  }
+
+  .secondary:hover {
+    background: rgb(255 255 255 / 0.26);
+  }
 }

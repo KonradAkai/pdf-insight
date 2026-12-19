@@ -36,7 +36,8 @@ export function ProgressScreen({ fileName, step, scans, pages, startedAt, onCanc
         ))}
       </ol>
       <p className={styles.time}>
-        Zwykle trwa to kilkanaście sekund. Minęło <Seconds since={startedAt} />
+        Zwykle trwa to kilkanaście sekund. Minęło&nbsp;
+        <Seconds since={startedAt} />
       </p>
       <Button variant="secondary" onClick={onCancel}>
         Anuluj

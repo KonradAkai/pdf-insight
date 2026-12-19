@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react';
 import type { AnalysisResult } from '../../shared/schema/result.ts';
-import { formatDate } from '../lib/format.ts';
+import { formatDate, keepTogether } from '../lib/format.ts';
 import { buildTimeline } from '../lib/timeline.ts';
 import { Mark } from './Mark.tsx';
 import styles from './Timeline.module.css';
@@ -22,7 +22,7 @@ export function Timeline({ dates, contextLanguage }: Props) {
               <Mark kind="date">{formatDate(date)}</Mark>
             </time>
             <span className={styles.context} lang={contextLanguage}>
-              {context}
+              {keepTogether(context)}
             </span>
           </li>
         ))}
