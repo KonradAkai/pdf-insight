@@ -5,6 +5,13 @@ import { getModel } from './models.ts';
 import { parseAnswer } from './parse.ts';
 import { repairMessages, type ChatMessage } from './prompt.ts';
 
+/**
+ * An answer takes a few seconds, a long one up to 15 s. Now and then a call waits much longer,
+ * but in tests the same question asked again was answered at once. So a call that has no answer
+ * after this time gets a backup. It is not sent earlier, because it uses neurons too.
+ */
+export const BACKUP_AFTER_MS = 15_000;
+
 /** What all calls made for one request have in common. The signal is their time limit. */
 export interface CallOptions {
   env: Env;
@@ -69,13 +76,13 @@ const rawAnswerSchema = z.object({
 
 /** One call of the model. An error of Workers AI becomes an ApiError. */
 export async function callModel(
-  { env, model, signal }: CallOptions,
+  { env, model, signal: limit }: CallOptions,
   inputs: Record<string, unknown>,
 ): Promise<{ text: string; usage: AiUsage }> {
   const params = { temperature: 0, ...getModel(model).params, ...inputs };
   let raw: unknown;
   try {
-    raw = await env.AI.run(model, params, { signal });
+    raw = await withBackup((signal) => env.AI.run(model, params, { signal }), limit);
   } catch (error) {
     throw toApiError(error);
   }
@@ -93,11 +100,39 @@ export async function callModel(
   };
 }
 
+/** Runs the same call once more when the answer does not come in time. The first answer counts. */
+async function withBackup(
+  run: (signal: AbortSignal) => Promise<unknown>,
+  limit: AbortSignal,
+): Promise<unknown> {
+  const answered = new AbortController();
+  const start = () => run(AbortSignal.any([limit, answered.signal]));
+  try {
+    const first = start();
+    const tooLong = wait(BACKUP_AFTER_MS, answered.signal).then(() => true);
+    const late = await Promise.race([first.then(() => false), tooLong]);
+    return await (late ? Promise.any([first, start()]) : first);
+  } finally {
+    answered.abort(); // stops the timer and the call that is not needed any more
+  }
+}
+
+function wait(ms: number, cancelled: AbortSignal): Promise<void> {
+  return new Promise((resolve) => {
+    const timer = setTimeout(resolve, ms);
+    cancelled.addEventListener('abort', () => {
+      clearTimeout(timer);
+    });
+  });
+}
+
 /**
  * Error codes: https://developers.cloudflare.com/workers-ai/platform/errors/
  * 4006 is not listed there, but other users got it instead of 3036 for the used up daily limit.
  */
 function toApiError(cause: unknown): ApiError {
+  // Both the call and its backup failed.
+  if (cause instanceof AggregateError) return toApiError(cause.errors[0]);
   const { name, message } = cause instanceof Error ? cause : new Error(String(cause));
   if (name === 'TimeoutError' || /\b3007\b/.test(message)) {
     return new ApiError('AI_TIMEOUT', { cause });
