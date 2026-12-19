@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react';
 import type { AnalysisResult } from '../../shared/schema/result.ts';
 import { formatDate } from '../lib/format.ts';
-import { placeOnAxis } from '../lib/timeline.ts';
+import { buildTimeline } from '../lib/timeline.ts';
 import { Mark } from './Mark.tsx';
 import styles from './Timeline.module.css';
 
@@ -10,40 +10,11 @@ interface Props {
   contextLanguage: string;
 }
 
-const at = (position: number) => ({ '--position': position }) as CSSProperties;
-
-/** Dates on one line, to see how they spread over the years, and below as a list to read. */
+/** Dates as a chart, to see when most of them fall, and below as a list to read. */
 export function Timeline({ dates, contextLanguage }: Props) {
-  const axis = placeOnAxis(
-    dates.map(({ date }) => date),
-    new Date(),
-  );
-
   return (
-    <div>
-      {axis && (
-        <div className={styles.axis} aria-hidden="true">
-          <div className={styles.line} />
-          {axis.years.map(({ year, position }) => (
-            <span key={year} className={styles.year} style={at(position)}>
-              {year}
-            </span>
-          ))}
-          {axis.today !== null && (
-            <span className={styles.today} style={at(axis.today)}>
-              dziś
-            </span>
-          )}
-          {axis.points.map((position, index) => (
-            <span
-              key={index}
-              className={styles.point}
-              style={at(position)}
-              title={dates[index] && `${formatDate(dates[index].date)}: ${dates[index].context}`}
-            />
-          ))}
-        </div>
-      )}
+    <div className={styles.timeline}>
+      <Chart dates={dates} />
       <ul className={styles.list}>
         {dates.map(({ date, context }) => (
           <li key={`${date} ${context}`} className={styles.row}>
@@ -56,6 +27,58 @@ export function Timeline({ dates, contextLanguage }: Props) {
           </li>
         ))}
       </ul>
+    </div>
+  );
+}
+
+/** Rows of dots in the month with the most dates. */
+const MAX_ROWS = 10;
+
+/** One dot for every date. Dots from the same month make a pile. */
+function Chart({ dates }: { dates: AnalysisResult['dates'] }) {
+  const years = buildTimeline(
+    dates.map(({ date }) => date),
+    new Date(),
+  );
+  if (years.length === 0) return null;
+
+  const largest = Math.max(...years.flatMap(({ months }) => months.map((month) => month.length)));
+  const perRow = Math.ceil(largest / MAX_ROWS);
+  return (
+    <div
+      className={styles.chart}
+      style={{ '--years': years.length, '--per-row': perRow } as CSSProperties}
+      aria-hidden="true"
+    >
+      {years.map(({ year, afterBreak, months, today }) => (
+        <div key={year} className={`${styles.year} ${afterBreak ? styles.afterBreak : ''}`}>
+          <div className={styles.months}>
+            {months.map((places, month) => (
+              <div key={month} className={styles.month}>
+                {places.map((place) => (
+                  <span
+                    key={place}
+                    className={styles.dot}
+                    style={{ '--place': place } as CSSProperties}
+                    title={
+                      dates[place] && `${formatDate(dates[place].date)}: ${dates[place].context}`
+                    }
+                  />
+                ))}
+              </div>
+            ))}
+            {today !== null && (
+              <div
+                className={`${styles.today} ${today > 0.5 ? styles.late : ''}`}
+                style={{ '--today': today } as CSSProperties}
+              >
+                <span>dziś</span>
+              </div>
+            )}
+          </div>
+          <span className={styles.label}>{year}</span>
+        </div>
+      ))}
     </div>
   );
 }
