@@ -42,7 +42,7 @@ export const ERROR_MESSAGES: Record<AppErrorCode, string> = {
   PAYLOAD_TOO_LARGE: 'Dokument jest za duży do analizy.',
   INVALID_REQUEST: 'Nie udało się wysłać dokumentu. Spróbuj ponownie.',
   AI_QUOTA_EXHAUSTED:
-    'Dzienny darmowy limit analiz się wyczerpał. Odnawia się w nocy, spróbuj jutro.',
+    'Darmowy limit analiz się wyczerpał. Odnowi się w ciągu 24 godzin, spróbuj później.',
   AI_BUSY: 'Model jest chwilowo zajęty. Spróbuj ponownie za chwilę.',
   AI_TIMEOUT: 'Analiza trwała za długo. Spróbuj ponownie.',
   AI_INVALID_OUTPUT: 'Nie udało się uzyskać poprawnego wyniku. Spróbuj ponownie.',
