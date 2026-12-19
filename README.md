@@ -10,6 +10,7 @@ Wgrywasz PDF i dostajesz streszczenie, kluczowe dane i plik JSON.
 - Osoby, organizacje, kwoty i daty: na stronie z wykresami, do pobrania jako JSON o stałym schemacie.
 - Każda pozycja z listy kwot i dat jest sprawdzana w dokumencie. Niepotwierdzone usuwamy i mówimy o tym w ostrzeżeniu.
 - Odczyt skanów, długie dokumenty i historia ostatnich wyników w przeglądarce.
+- Przykładowy wynik dla kogoś, kto nie ma pliku pod ręką.
 
 ## Jak to działa
 

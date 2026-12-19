@@ -62,6 +62,7 @@ function Screen() {
           code={state.code}
           onRetry={(state.request ?? state.file) && retry}
           onFiles={start}
+          onOpen={open}
         />
       );
   }
