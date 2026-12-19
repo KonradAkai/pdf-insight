@@ -1,8 +1,12 @@
 import { ERROR_MESSAGES, type AppErrorCode } from '../api/errors.ts';
+import { keepTogether } from '../lib/format.ts';
+import { useFileDrop } from '../lib/useFileDrop.ts';
 import { Button } from './Button.tsx';
 import styles from './ErrorScreen.module.css';
+import { Reader } from './Reader.tsx';
 import { ScreenTitle } from './ScreenTitle.tsx';
-import { UploadZone } from './UploadZone.tsx';
+import { Stage } from './Stage.tsx';
+import { UploadButton } from './UploadButton.tsx';
 
 interface Props {
   code: AppErrorCode;
@@ -12,14 +16,23 @@ interface Props {
 }
 
 export function ErrorScreen({ code, onRetry, onFiles }: Props) {
+  const isTarget = useFileDrop(onFiles);
+
   return (
-    <div className={styles.screen}>
+    <Stage isTarget={isTarget} picture={<Reader mood={isTarget ? 'excited' : 'sad'} />}>
       <div className={styles.message} role="alert">
         <ScreenTitle>Nie ma wyniku</ScreenTitle>
-        <p className={styles.text}>{ERROR_MESSAGES[code]}</p>
-        {onRetry && <Button onClick={onRetry}>Spróbuj ponownie</Button>}
+        <p className={styles.text}>{keepTogether(ERROR_MESSAGES[code])}</p>
       </div>
-      <UploadZone buttonText="Wybierz inny plik" onFiles={onFiles} />
-    </div>
+      <div className={styles.actions}>
+        {onRetry && <Button onClick={onRetry}>Spróbuj ponownie</Button>}
+        <UploadButton
+          text="Wybierz inny plik"
+          variant={onRetry ? 'secondary' : 'primary'}
+          isTarget={isTarget}
+          onFiles={onFiles}
+        />
+      </div>
+    </Stage>
   );
 }

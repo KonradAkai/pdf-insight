@@ -7,12 +7,18 @@ import { ResultScreen } from './components/ResultScreen.tsx';
 import { StartScreen } from './components/StartScreen.tsx';
 import { useAnalysis } from './lib/useAnalysis.ts';
 
+const REPOSITORY = 'https://github.com/KonradAkai/pdf-insight';
+
 export function App() {
   useIgnoredDrops();
 
   return (
     <div className={styles.page}>
-      <header className={styles.brand}>PDF Insight</header>
+      <header className={styles.brand}>
+        <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" width="27" height="32" />
+        PDF Insight
+        <a href={REPOSITORY}>Kod na GitHubie</a>
+      </header>
       <main className={styles.main}>
         <Screen />
       </main>
@@ -41,6 +47,7 @@ function Screen() {
           fileName={state.status === 'reading' ? state.file.name : state.request.fileName}
           step={state.status}
           scans={state.status === 'reading' ? state.scans : []}
+          pages={state.status === 'analyzing' ? state.request.pages : []}
           startedAt={state.startedAt}
           onCancel={goToStart}
         />

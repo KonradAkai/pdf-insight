@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
+  breakAfterUnderscores,
   formatAmount,
   formatDate,
   formatPages,
   formatSeconds,
   formatTime,
-  keepNumbersWhole,
+  keepTogether,
   languageName,
 } from './format.ts';
 
@@ -49,9 +50,15 @@ describe('Polish formatting', () => {
   it.each([
     ['czynsz 13 400,00 zł netto', 'czynsz 13\u00a0400,00\u00a0zł netto'],
     ['od 1 sierpnia 2026 r. do maja', 'od 1\u00a0sierpnia 2026\u00a0r. do maja'],
-    ['bez liczb', 'bez liczb'],
-  ])('keeps the numbers of "%s" from breaking between lines', (text, expected) => {
-    expect(keepNumbersWhole(text)).toBe(expected);
+    ['najem lokalu w Krakowie', 'najem lokalu w\u00a0Krakowie'],
+    ['Alfa sp. z o.o. i Beta', 'Alfa sp. z\u00a0o.o. i\u00a0Beta'],
+    ['nie ma tu nic', 'nie ma tu nic'],
+  ])('keeps in one line what belongs together in "%s"', (text, expected) => {
+    expect(keepTogether(text)).toBe(expected);
+  });
+
+  it('lets a long file name break after an underscore', () => {
+    expect(breakAfterUnderscores('umowa_najmu_7.pdf')).toBe('umowa_\u200bnajmu_\u200b7.pdf');
   });
 
   it('names the language', () => {

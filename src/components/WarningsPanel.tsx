@@ -1,4 +1,5 @@
 import type { Warning } from '../../shared/schema/result.ts';
+import { keepTogether } from '../lib/format.ts';
 import styles from './WarningsPanel.module.css';
 
 /** What the user should know before trusting the result. */
@@ -11,7 +12,7 @@ export function WarningsPanel({ warnings }: { warnings: Warning[] }) {
       <ul className={styles.list}>
         {warnings.map(({ code, message, quotes }) => (
           <li key={code}>
-            {message}
+            {keepTogether(message)}
             {quotes && (
               <details>
                 <summary>Pokaż ten fragment</summary>

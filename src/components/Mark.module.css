@@ -1,26 +1,18 @@
-/* A stroke of a highlighter: uneven ends, a little lower than the text. */
+/* A stroke of a highlighter: uneven ends, a little lower than the text. It draws itself once. */
 .mark {
-  padding: 0.08em 0.3em;
-  margin: 0 -0.3em;
+  padding: 0.08em 0.35em;
+  margin: 0 -0.35em;
   border-radius: 0.55em 0.2em 0.7em 0.25em;
   color: inherit;
-  background: linear-gradient(transparent 10%, var(--mark-color) 10% 92%, transparent 92%);
+  background: linear-gradient(transparent 8%, var(--mark) 8% 94%, transparent 94%) no-repeat;
+  background-size: 100% 100%;
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
+  animation: draw 0.6s 0.3s ease-out backwards;
 }
 
-.amount {
-  --mark-color: var(--mark-amount);
-}
-
-.date {
-  --mark-color: var(--mark-date);
-}
-
-.name {
-  --mark-color: var(--mark-name);
-}
-
-.keyword {
-  --mark-color: var(--mark-keyword);
+@keyframes draw {
+  from {
+    background-size: 0 100%;
+  }
 }

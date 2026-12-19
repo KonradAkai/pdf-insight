@@ -1,0 +1,94 @@
+.axis {
+  position: relative;
+  height: 4.5rem;
+  margin: 0.5rem 0.6rem 1rem;
+}
+
+.line {
+  position: absolute;
+  top: 1.9rem;
+  width: 100%;
+  height: 3px;
+  border-radius: 3px;
+  background: var(--ink);
+  transform-origin: left;
+  animation: extend 1s 0.3s ease-in-out backwards;
+}
+
+@keyframes extend {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+.year,
+.point,
+.today {
+  position: absolute;
+  left: calc(var(--position) * 100%);
+}
+
+.year {
+  top: 1.35rem;
+  padding: 1.6rem 0 0 0.35rem;
+  border-left: 2px solid var(--ink);
+  font-family: var(--display);
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* Like a real highlighter: where many dates meet, the color gets darker. */
+.point {
+  top: 1.3rem;
+  width: 1.3rem;
+  height: 1.3rem;
+  margin-left: -0.65rem;
+  border-radius: 50%;
+  background: #62cdea; /* the highlighter of dates, a little darker to stand out on its tint */
+  mix-blend-mode: multiply;
+  animation: pop 0.4s calc(0.4s + var(--position) * 0.9s) cubic-bezier(0.3, 1.8, 0.6, 1) backwards;
+}
+
+@keyframes pop {
+  from {
+    transform: scale(0);
+  }
+}
+
+.today {
+  top: 0;
+  height: 2.6rem;
+  padding-left: 0.4rem;
+  border-left: 2px dashed var(--ink);
+  font-size: 0.9rem;
+  line-height: 1;
+}
+
+.list {
+  column-width: 25rem;
+  column-gap: 2rem;
+  padding-left: 0.4rem;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+  padding: 0.35rem 0;
+  break-inside: avoid;
+}
+
+.date {
+  min-width: 10.75rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.context {
+  flex: 1 1 10rem;
+}
+
+/* The model starts some descriptions with a small letter and some with a capital one. */
+.context::first-letter {
+  text-transform: uppercase;
+}

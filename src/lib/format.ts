@@ -28,9 +28,17 @@ export function formatSeconds(milliseconds: number): string {
   return `${seconds.format(milliseconds / 1000)} s`;
 }
 
-/** A number stays in one line with the word after it, so "13 400,00 zł" never reads as "13". */
-export function keepNumbersWhole(text: string): string {
-  return text.replace(/(\d) /g, '$1\u00a0'); // a non-breaking space
+/**
+ * Puts non-breaking spaces where a line must not end: after a number, so "13 400,00 zł" never
+ * reads as "13", and after a one-letter word such as "w" or "i", as printed Polish texts do.
+ */
+export function keepTogether(text: string): string {
+  return text.replace(/(\d|(?<!\S)\p{L}) /gu, '$1\u00a0');
+}
+
+/** A file name has no spaces. An invisible one after "_" lets a long name break there. */
+export function breakAfterUnderscores(fileName: string): string {
+  return fileName.replaceAll('_', '_\u200b');
 }
 
 const PAGE_FORMS: Partial<Record<Intl.LDMLPluralRule, string>> = { one: 'strona', few: 'strony' };

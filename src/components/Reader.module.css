@@ -1,0 +1,168 @@
+.sheet {
+  position: relative;
+  width: 15em;
+  height: 23em;
+  margin-bottom: -3.2em; /* the sheet peeks out from behind the edge of the stage */
+  padding: 6em 1.4em 0;
+  border-radius: 0.7em;
+  color: var(--ink);
+  background: linear-gradient(225deg, transparent 2.1em, var(--paper) 2.13em);
+  transform: rotate(-4deg);
+  transition: transform 0.35s cubic-bezier(0.3, 1.6, 0.6, 1);
+}
+
+/* Grey lines stand for text that we do not know. */
+.lines {
+  height: 100%;
+  background: repeating-linear-gradient(var(--line) 0 0.5em, transparent 0.5em 1.6em);
+}
+
+/* The folded corner. */
+.sheet::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 3em;
+  height: 3em;
+  border-bottom-left-radius: 0.6em;
+  background: linear-gradient(45deg, var(--stage-soft) 49.5%, transparent 50%);
+}
+
+.face {
+  position: absolute;
+  top: 1.1em;
+  left: 1.3em;
+  width: 7.8em;
+  overflow: visible;
+}
+
+.brow,
+.smile {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+
+.brow {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 0.25s;
+}
+
+.eyes {
+  fill: var(--paper);
+  stroke: var(--ink);
+  stroke-width: 4.5;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: blink 5.4s infinite;
+}
+
+.pupils {
+  fill: var(--ink);
+  stroke: none;
+  transform: translate(calc(var(--look-x, 0.5) * 7px), calc(var(--look-y, 0.6) * 7px));
+  transition: transform 0.12s ease-out;
+}
+
+.smile {
+  display: none;
+}
+
+@keyframes blink {
+  0%,
+  94%,
+  100% {
+    transform: none;
+  }
+
+  97% {
+    transform: scaleY(0.08);
+  }
+}
+
+/* A file is being dragged over the page. */
+.excited {
+  transform: rotate(-1deg) translateY(-1.6em);
+}
+
+.excited .brow {
+  transform: translateY(-7px);
+}
+
+.excited .eyes {
+  scale: 1.12;
+}
+
+/* The eyes go along three lines, then start again. */
+.reading .pupils {
+  animation: read 3.4s infinite;
+}
+
+@keyframes read {
+  0%,
+  100% {
+    transform: translate(-7px, 0);
+  }
+
+  28% {
+    transform: translate(7px, 0);
+  }
+
+  33% {
+    transform: translate(-7px, 3px);
+  }
+
+  61% {
+    transform: translate(7px, 3px);
+  }
+
+  66% {
+    transform: translate(-7px, 6px);
+  }
+
+  94% {
+    transform: translate(7px, 6px);
+  }
+}
+
+/* The result is ready. */
+.happy {
+  animation: hop 0.7s 0.35s ease-out;
+}
+
+@keyframes hop {
+  35% {
+    transform: rotate(-1deg) translateY(-1.8em);
+  }
+
+  70% {
+    transform: rotate(-4deg) translateY(0.3em);
+  }
+}
+
+.happy .brow {
+  transform: translateY(-4px);
+}
+
+.happy .eyes {
+  display: none;
+}
+
+.happy .smile {
+  display: inline;
+}
+
+.sad .brow:first-child {
+  transform: rotate(-24deg);
+}
+
+.sad .brow:nth-child(2) {
+  transform: rotate(20deg);
+}
+
+.sad .pupils {
+  transform: translate(0, 7px);
+}

@@ -1,0 +1,70 @@
+.groups {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.group {
+  display: grid;
+  gap: 0.6rem;
+}
+
+/* A short list looks better as one chart. A long one needs less space in columns. */
+.columns {
+  column-width: 24rem;
+  column-gap: 1.25rem;
+}
+
+/* The yellow bar behind a row is as long as the amount is large. */
+.row {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+  margin-bottom: 0.3rem;
+  padding: 0.35rem 0.75rem;
+  border-radius: 0.5rem;
+  overflow: hidden;
+  background: var(--paper);
+  break-inside: avoid;
+}
+
+.row::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0 auto 0 0;
+  width: max(3px, var(--share) * 100%);
+  background: var(--mark);
+  transform-origin: left;
+  animation: grow 0.9s 0.4s cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
+}
+
+@keyframes grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+.value {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* The decimal commas line up, so amounts are easy to compare. */
+@media (width >= 40rem) {
+  .value {
+    min-width: 8.5rem;
+    text-align: right;
+  }
+}
+
+.context {
+  flex: 1 1 10rem;
+}
+
+/* The model starts some descriptions with a small letter and some with a capital one. */
+.context::first-letter {
+  text-transform: uppercase;
+}

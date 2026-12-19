@@ -1,0 +1,111 @@
+/* The story of the app: the reader highlights a value, then the value becomes data. */
+.picture {
+  display: contents; /* the reader and the braces stand next to each other on the stage */
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  height: 1.62em;
+  font-size: 0.95em;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Grey lines stand for ordinary text. */
+.row::before,
+.row::after {
+  content: '';
+  flex: 1;
+  height: 0.5em;
+  border-radius: 1em;
+  background: var(--line);
+}
+
+.row.title::before,
+.row.title::after,
+.row.first::before,
+.row.last::after {
+  display: none;
+}
+
+.title {
+  font-family: var(--display);
+  font-size: 1.25em;
+  letter-spacing: -0.02em;
+}
+
+/* Four values share one loop. Each of them starts a little later than the one before. */
+.row mark,
+.card {
+  animation: highlight 11s calc(var(--step) * 1.1s) infinite backwards;
+}
+
+.row mark {
+  margin: 0;
+}
+
+.card {
+  padding: 0.55em 0.95em 0.65em;
+  border-radius: 0.9em;
+  line-height: 1.25;
+  color: var(--ink);
+  background: var(--mark);
+  animation-name: land;
+}
+
+.card strong {
+  display: block;
+  font-family: var(--display);
+  font-size: 1.35em;
+  letter-spacing: -0.02em;
+}
+
+.paused mark,
+.paused .card {
+  animation-play-state: paused;
+}
+
+@keyframes highlight {
+  0%,
+  4% {
+    background-size: 0 100%;
+  }
+
+  9%,
+  92% {
+    background-size: 100% 100%;
+    opacity: 1;
+  }
+
+  96%,
+  100% {
+    background-size: 100% 100%;
+    opacity: 0;
+  }
+}
+
+@keyframes land {
+  0%,
+  9% {
+    opacity: 0;
+    transform: translateX(-9em) scale(0.6);
+  }
+
+  11% {
+    opacity: 1;
+  }
+
+  15%,
+  92% {
+    opacity: 1;
+    transform: none;
+  }
+
+  96%,
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}

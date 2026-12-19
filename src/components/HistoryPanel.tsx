@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import type { AnalysisResult } from '../../shared/schema/result.ts';
 import { formatTime } from '../lib/format.ts';
 import { clearHistory, loadHistory } from '../lib/history.ts';
-import { Button } from './Button.tsx';
 import styles from './HistoryPanel.module.css';
 
 /** The last results. Opening one shows it at once, without another call to the model. */
@@ -28,7 +27,7 @@ export function HistoryPanel({ onOpen }: { onOpen: (result: AnalysisResult) => v
   return (
     <section className={styles.panel}>
       <h2>Ostatnie analizy</h2>
-      <ul className={styles.list}>
+      <ul>
         {items.map(({ id, savedAt, result }) => (
           <li key={id} className={styles.item}>
             <button
@@ -45,15 +44,16 @@ export function HistoryPanel({ onOpen }: { onOpen: (result: AnalysisResult) => v
         ))}
       </ul>
       <div>
-        <Button
-          variant="secondary"
+        <button
+          type="button"
+          className={styles.clear}
           onClick={() => {
             clearHistory();
             setCleared(true);
           }}
         >
           Wyczyść historię
-        </Button>
+        </button>
       </div>
     </section>
   );

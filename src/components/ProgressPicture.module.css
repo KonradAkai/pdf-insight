@@ -1,0 +1,54 @@
+/* The real text of the document, small as on a page seen from far away. */
+.page {
+  height: 14em;
+  overflow: hidden;
+  font-size: 0.68em;
+  line-height: 1.55;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  animation: turn 0.45s ease-out;
+}
+
+.page mark {
+  margin: 0;
+  white-space: nowrap;
+}
+
+.page mark:nth-of-type(2) {
+  animation-delay: 0.7s;
+}
+
+.page mark:nth-of-type(3) {
+  animation-delay: 1.1s;
+}
+
+.page mark:nth-of-type(n + 4) {
+  animation-delay: 1.5s;
+}
+
+@keyframes turn {
+  from {
+    opacity: 0;
+    transform: translateY(1.5em);
+  }
+}
+
+/* Empty places for the data that is still being looked for. */
+.empty {
+  height: 3.6em;
+  border-radius: 0.9em;
+  background: var(--mark);
+  animation: wait 2.4s calc(var(--step) * 0.3s) infinite;
+}
+
+@keyframes wait {
+  0%,
+  60%,
+  100% {
+    opacity: 0.35;
+  }
+
+  30% {
+    opacity: 1;
+  }
+}

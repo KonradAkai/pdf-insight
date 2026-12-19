@@ -1,16 +1,25 @@
+.preview {
+  grid-column: 1 / -1;
+  border-radius: clamp(1rem, 2vw, 1.5rem);
+  color: var(--paper);
+  background: var(--stage);
+}
+
 .preview summary {
-  width: fit-content;
-  font-weight: 650;
+  padding: clamp(1.1rem, 2.5vw, 1.6rem) clamp(1.25rem, 3vw, 2rem);
+  font-family: var(--display);
+  font-size: 1.6rem;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.025em;
   cursor: pointer;
 }
 
 .code {
-  margin: 0.75rem 0 0;
-  padding: 1rem 1.25rem;
-  border-radius: var(--radius);
+  margin: 0;
+  padding: 0 clamp(1.25rem, 3vw, 2rem) clamp(1.25rem, 3vw, 2rem);
   font-size: 0.85rem;
   line-height: 1.5;
-  background: var(--desk);
   white-space: pre-wrap; /* without a scroll box, which Safari cannot reach with a keyboard */
   overflow-wrap: anywhere;
 }

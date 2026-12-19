@@ -1,7 +1,7 @@
 .panel {
   display: grid;
+  align-content: start;
   gap: 1rem;
-  padding-top: 1rem;
 }
 
 .item {
@@ -9,22 +9,41 @@
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 0 1.5rem;
-  padding: 0.55rem 0;
-  border-top: 1px solid var(--ink-soft);
+  padding: 0.6rem 0;
+  border-top: 2px solid var(--line);
 }
 
 .open {
   padding: 0;
   border: 0;
-  font-weight: 650;
+  font-weight: 700;
   text-align: left;
   text-decoration: underline;
+  text-decoration-color: var(--mark-date);
+  text-decoration-thickness: 0.2em;
   text-underline-offset: 0.2em;
   background: none;
   overflow-wrap: anywhere;
   cursor: pointer;
 }
 
+.open:hover {
+  text-decoration-color: var(--ink);
+}
+
 .time {
   color: var(--ink-soft);
+}
+
+.clear {
+  padding: 0.6rem 1.2rem;
+  border: 0;
+  border-radius: 99rem;
+  font-weight: 650;
+  background: var(--mist);
+  cursor: pointer;
+}
+
+.clear:hover {
+  background: var(--line);
 }

@@ -1,0 +1,24 @@
+/* Invisible, but still reachable with the keyboard. */
+.input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.label:has(:focus-visible) {
+  outline: 3px solid var(--paper);
+  outline-offset: 4px;
+}
+
+.hint {
+  margin-top: 0.9rem;
+  color: var(--stage-soft);
+}
+
+/* On a phone there is nothing to drag a file with. */
+@media (hover: none) {
+  .drag {
+    display: none;
+  }
+}

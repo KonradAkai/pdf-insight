@@ -1,27 +1,46 @@
 :root {
   color-scheme: light;
 
-  --ink: #1a2142;
-  --ink-soft: #535b7b;
-  --desk: #dbe3ec;
+  --ink: #16133d;
+  --ink-soft: #5a577d;
+  --stage: #17144a;
+  --stage-soft: #c3bfec;
   --paper: #ffffff;
-  --line: #cbd4e1;
-  --alert: #ffdfc7;
-  --focus: #2b45d4;
+  --mist: #f3f1fb;
+  --line: #dcd9ef;
+  --alert: #ffd9bf;
+  --focus: #4a3df0;
 
-  /* Highlighter colors: one for each kind of data, the same on every screen. */
-  --mark-amount: #ffe95c;
-  --mark-date: #a3e7f5;
-  --mark-name: #ffc4df;
-  --mark-keyword: #c8f0b4;
+  /* Highlighters: one color for each kind of data, the same on every screen. */
+  --mark-amount: #ffe14d;
+  --mark-date: #8fe3f7;
+  --mark-name: #ffb3d6;
+  --mark-keyword: #b9f08f;
 
-  --radius: 0.375rem;
+  --display: 'Familjen Grotesk Variable', system-ui, sans-serif;
 
   font-family: 'Atkinson Hyperlegible Next Variable', system-ui, sans-serif;
   font-size: 106.25%;
   line-height: 1.55;
   color: var(--ink);
-  background: var(--desk);
+  background: var(--paper);
+}
+
+/* An element that shows data says what kind it is, and its styles only use --mark. */
+[data-kind='amount'] {
+  --mark: var(--mark-amount);
+}
+
+[data-kind='date'] {
+  --mark: var(--mark-date);
+}
+
+[data-kind='name'] {
+  --mark: var(--mark-name);
+}
+
+[data-kind='keyword'] {
+  --mark: var(--mark-keyword);
 }
 
 *,
@@ -36,6 +55,7 @@ body {
 
 h1,
 h2,
+h3,
 p,
 ul,
 ol,
@@ -44,18 +64,29 @@ dd {
   margin: 0;
 }
 
-h1 {
-  font-size: clamp(1.75rem, 1.2rem + 2.4vw, 2.75rem);
-  font-weight: 750;
-  line-height: 1.12;
-  letter-spacing: -0.015em;
+h1,
+h2,
+h3 {
+  font-family: var(--display);
+  font-weight: 700;
+  letter-spacing: -0.025em;
   text-wrap: balance;
 }
 
+h1 {
+  font-size: clamp(2.5rem, 1.2rem + 4.6vw, 4.5rem);
+  line-height: 0.98;
+  letter-spacing: -0.035em;
+}
+
 h2 {
-  font-size: 1.25rem;
-  font-weight: 700;
-  line-height: 1.25;
+  font-size: 1.6rem;
+  line-height: 1.1;
+}
+
+h3 {
+  font-size: 1.2rem;
+  line-height: 1.2;
 }
 
 ul,
@@ -83,6 +114,7 @@ h1:focus-visible {
   outline: none;
 }
 
+/* Every animation starts from another state and ends in the normal one, so nothing is lost. */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

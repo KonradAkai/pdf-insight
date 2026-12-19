@@ -1,0 +1,25 @@
+.json {
+  display: flex;
+  align-self: center;
+  gap: 0.7em;
+  margin-bottom: 3.6rem; /* the stage has no space below the picture */
+}
+
+.brace {
+  width: 1.6em;
+  fill: none;
+  stroke: var(--paper);
+  stroke-width: 0.32em;
+  stroke-linecap: round;
+}
+
+.brace:last-child {
+  transform: scaleX(-1);
+}
+
+.cards {
+  display: grid;
+  gap: 0.6em;
+  width: 12.4em;
+  padding: 0.8em 0;
+}

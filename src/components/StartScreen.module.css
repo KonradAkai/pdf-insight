@@ -1,31 +1,48 @@
-.screen {
+.lead {
+  max-width: 36ch;
+  font-size: 1.2rem;
+  color: var(--stage-soft);
+  text-wrap: pretty;
+}
+
+.pause {
+  position: absolute;
+  right: 0.9rem;
+  bottom: 0.9rem;
   display: grid;
-  gap: 1.5rem;
+  place-items: center;
+  width: 2.4rem;
+  height: 2.4rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.14);
+  cursor: pointer;
 }
 
-.sample {
-  display: none;
+.pause:hover {
+  background: rgb(255 255 255 / 0.26);
 }
 
-@media (width >= 48rem) {
-  .screen {
-    grid-template-columns: minmax(0, 1fr) 15rem;
-    align-items: start;
-    column-gap: 4rem;
-  }
-
-  .sample {
-    display: block;
-    transform: rotate(2deg);
-  }
+.pause svg {
+  width: 0.9rem;
+  fill: currentColor;
 }
 
-.content {
+.below {
   display: grid;
-  gap: 1.75rem;
+  gap: 2rem 4rem;
+  padding: 2.5rem clamp(0.5rem, 5vw, 4rem) 0;
 }
 
 .privacy {
-  max-width: 65ch;
+  max-width: 62ch;
+  color: var(--ink-soft);
   text-wrap: pretty;
+}
+
+@media (width >= 60rem) {
+  .below {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }

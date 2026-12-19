@@ -1,21 +1,25 @@
-import type { ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
 import type { AnalysisResult } from '../../shared/schema/result.ts';
 import { downloadJson } from '../lib/download.ts';
 import {
-  formatAmount,
+  breakAfterUnderscores,
   formatDate,
   formatPages,
   formatSeconds,
   formatTime,
-  keepNumbersWhole,
+  keepTogether,
   languageName,
 } from '../lib/format.ts';
+import { useSeen } from '../lib/useSeen.ts';
+import { AmountList } from './AmountList.tsx';
 import { Button } from './Button.tsx';
 import { JsonPreview } from './JsonPreview.tsx';
-import { Mark } from './Mark.tsx';
+import { Mark, type Kind } from './Mark.tsx';
+import { Reader } from './Reader.tsx';
 import styles from './ResultScreen.module.css';
 import { ScreenTitle } from './ScreenTitle.tsx';
-import { ValueTable } from './ValueTable.tsx';
+import { Stage } from './Stage.tsx';
+import { Timeline } from './Timeline.tsx';
 import { WarningsPanel } from './WarningsPanel.tsx';
 
 interface Props {
@@ -30,15 +34,17 @@ export function ResultScreen({ result, durationMs, onReset }: Props) {
   const { document, entities, meta } = result;
 
   return (
-    <article className={styles.sheet}>
-      <header className={styles.header}>
-        <ScreenTitle lang={document.language}>{document.title ?? document.fileName}</ScreenTitle>
+    <article>
+      <Stage compact picture={<Reader mood="happy" />}>
+        <ScreenTitle className={styles.title} lang={document.language}>
+          {document.title ? keepTogether(document.title) : breakAfterUnderscores(document.fileName)}
+        </ScreenTitle>
         <dl className={styles.facts}>
           <Fact name="Rodzaj">{document.type}</Fact>
           {document.date && <Fact name="Data">{formatDate(document.date)}</Fact>}
           <Fact name="Język">{languageName(document.language)}</Fact>
           <Fact name="Długość">{formatPages(document.pages)}</Fact>
-          <Fact name="Plik">{document.fileName}</Fact>
+          {document.title && <Fact name="Plik">{document.fileName}</Fact>}
           {durationMs === null ? (
             <Fact name="Analiza z">{formatTime(meta.analyzedAt)}</Fact>
           ) : (
@@ -58,105 +64,97 @@ export function ResultScreen({ result, durationMs, onReset }: Props) {
             Analizuj inny plik
           </Button>
         </div>
-      </header>
+      </Stage>
 
       <WarningsPanel warnings={result.warnings} />
 
-      <div className={styles.columns}>
-        <div className={styles.column}>
-          <Section title="Podsumowanie">
-            <p className={styles.summary} lang={document.language}>
-              {keepNumbersWhole(result.summary)}
-            </p>
-          </Section>
-          <Section title="Najważniejsze punkty">
-            <ul className={styles.points} lang={document.language}>
-              {result.keyPoints.map((point) => (
-                <li key={point}>{keepNumbersWhole(point)}</li>
-              ))}
-            </ul>
-          </Section>
-        </div>
+      <div className={styles.blocks}>
+        <Block title="Podsumowanie" size="wide">
+          <p className={styles.summary} lang={document.language}>
+            {keepTogether(result.summary)}
+          </p>
+        </Block>
+        <Block title="Najważniejsze punkty" size="narrow">
+          <ul className={styles.points} lang={document.language}>
+            {result.keyPoints.map((point) => (
+              <li key={point}>{keepTogether(point)}</li>
+            ))}
+          </ul>
+        </Block>
 
-        <div className={styles.column}>
-          <Section title="Organizacje" isEmpty={entities.organizations.length === 0}>
-            <Names names={entities.organizations} />
-          </Section>
-          <Section title="Osoby" isEmpty={entities.people.length === 0}>
-            <Names names={entities.people} />
-          </Section>
-          <Section title="Słowa kluczowe" isEmpty={result.keywords.length === 0}>
-            <ul className={styles.keywords} lang={document.language}>
-              {result.keywords.map((keyword) => (
-                <li key={keyword}>
-                  <Mark kind="keyword">{keyword}</Mark>
-                </li>
-              ))}
-            </ul>
-          </Section>
-        </div>
+        <Words title="Osoby" kind="name" words={entities.people} />
+        <Words title="Organizacje" kind="name" words={entities.organizations} />
+        <Words
+          title="Słowa kluczowe"
+          kind="keyword"
+          words={result.keywords}
+          language={document.language}
+        />
+
+        {/* These may have dozens of rows, so they come after everything that is short. */}
+        <Block title="Daty" kind="date" isEmpty={result.dates.length === 0}>
+          <Timeline dates={result.dates} contextLanguage={document.language} />
+        </Block>
+        <Block title="Kwoty" kind="amount" isEmpty={result.amounts.length === 0}>
+          <AmountList amounts={result.amounts} contextLanguage={document.language} />
+        </Block>
+
+        <JsonPreview result={result} />
       </div>
-
-      {/* The tables may have dozens of rows, so they come after everything that is short. */}
-      <div className={styles.columns}>
-        <Section title="Daty" isEmpty={result.dates.length === 0}>
-          <ValueTable
-            kind="date"
-            contextLanguage={document.language}
-            headers={['Data', 'Wydarzenie']}
-            rows={result.dates.map(({ date, context }) => ({ value: formatDate(date), context }))}
-          />
-        </Section>
-        <Section title="Kwoty" isEmpty={result.amounts.length === 0}>
-          <ValueTable
-            kind="amount"
-            contextLanguage={document.language}
-            headers={['Kwota', 'Czego dotyczy']}
-            rows={result.amounts.map(({ value, currency, context }) => ({
-              value: formatAmount(value, currency),
-              context,
-            }))}
-          />
-        </Section>
-      </div>
-
-      <JsonPreview result={result} />
     </article>
   );
 }
 
 function Fact({ name, children }: { name: string; children: ReactNode }) {
   return (
-    <div>
+    <div className={styles.fact}>
       <dt>{name}</dt>
       <dd>{children}</dd>
     </div>
   );
 }
 
-interface SectionProps {
+interface BlockProps {
   title: string;
+  /** Colors the block. Without it, the block is neutral. */
+  kind?: Kind;
+  /** The whole width when missing. */
+  size?: 'wide' | 'narrow' | 'third';
   isEmpty?: boolean;
   children: ReactNode;
 }
 
-function Section({ title, isEmpty = false, children }: SectionProps) {
+function Block({ title, kind, size, isEmpty = false, children }: BlockProps) {
+  const block = useRef<HTMLElement>(null);
+  const seen = useSeen(block);
+  const classes = [styles.block, size && styles[size], !seen && styles.waiting];
+
   return (
-    <section className={styles.section}>
+    <section ref={block} className={classes.filter(Boolean).join(' ')} data-kind={kind}>
       <h2>{title}</h2>
       {isEmpty ? <p className={styles.empty}>Nie znaleziono</p> : children}
     </section>
   );
 }
 
-function Names({ names }: { names: string[] }) {
+interface WordsProps {
+  title: string;
+  kind: 'name' | 'keyword';
+  words: string[];
+  /** Missing for names, which are the same in every language. */
+  language?: string;
+}
+
+function Words({ title, kind, words, language }: WordsProps) {
   return (
-    <ul className={styles.names}>
-      {names.map((name) => (
-        <li key={name}>
-          <Mark kind="name">{name}</Mark>
-        </li>
-      ))}
-    </ul>
+    <Block title={title} kind={kind} size="third" isEmpty={words.length === 0}>
+      <ul className={styles.words} lang={language}>
+        {words.map((word) => (
+          <li key={word}>
+            <Mark kind={kind}>{word}</Mark>
+          </li>
+        ))}
+      </ul>
+    </Block>
   );
 }

@@ -1,15 +1,16 @@
 .panel {
   display: grid;
   gap: 0.75rem;
-  padding: 1.25rem 1.5rem;
-  border-radius: var(--radius);
+  margin-top: 1rem;
+  padding: clamp(1.25rem, 3vw, 2rem);
+  border-radius: clamp(1rem, 2vw, 1.5rem);
   background: var(--alert);
 }
 
 .list {
   display: grid;
   gap: 0.75rem;
-  max-width: 75ch;
+  max-width: 80ch;
 }
 
 .panel summary {
@@ -22,6 +23,6 @@
 .quote {
   margin: 0.5rem 0 0;
   padding-left: 1rem;
-  border-left: 3px solid var(--ink-soft);
+  border-left: 3px solid var(--ink);
   overflow-wrap: anywhere;
 }
