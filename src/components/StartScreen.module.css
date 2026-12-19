@@ -33,12 +33,18 @@
   display: grid;
   justify-items: center;
   gap: 2.5rem;
-  padding: 2.5rem clamp(0.5rem, 5vw, 4rem) 0;
+  padding-top: 2.5rem;
 }
 
 .privacy {
-  max-width: 62ch;
   color: var(--ink-soft);
   text-align: center;
-  text-wrap: balance;
+}
+
+/* As wide as the stage above: full lines reach both its edges and the last one is in the middle. */
+@media (width >= 48rem) {
+  .privacy {
+    text-align: justify;
+    text-align-last: center;
+  }
 }
