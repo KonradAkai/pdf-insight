@@ -8,6 +8,7 @@
   border-radius: clamp(1.25rem, 3vw, 2.25rem);
   color: var(--paper);
   background: var(--stage);
+  view-transition-name: stage; /* changes its height smoothly between screens */
 }
 
 .stage :focus-visible {

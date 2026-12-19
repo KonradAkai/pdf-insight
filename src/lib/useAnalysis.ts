@@ -5,14 +5,21 @@ import { requestAnalysis } from '../api/client.ts';
 import { AppError } from '../api/errors.ts';
 import { saveToHistory } from './history.ts';
 import { readPdf } from './pdf/read.ts';
+import { withTransition } from './screenTransition.ts';
 import { reducer, type Action } from './state.ts';
 
 type Report = (action: Action) => void;
 
 /** Runs one analysis at a time and describes its progress as a state, see state.ts. */
 export function useAnalysis() {
-  const [state, dispatch] = useReducer(reducer, { status: 'idle' });
+  const [state, update] = useReducer(reducer, { status: 'idle' });
   const running = useRef<AbortController | null>(null);
+
+  function dispatch(action: Action): void {
+    withTransition(() => {
+      update(action);
+    });
+  }
 
   async function run(
     getRequest: (signal: AbortSignal, report: Report) => Promise<AnalyzeRequest>,

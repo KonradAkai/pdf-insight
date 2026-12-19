@@ -114,11 +114,38 @@ h1:focus-visible {
   outline: none;
 }
 
+/*
+ * A change of the screen, see screenTransition.ts. The stage keeps its color and changes its
+ * height. The old text disappears first, so two texts are never visible at the same time.
+ */
+::view-transition-group(stage) {
+  overflow: hidden;
+  border-radius: clamp(1.25rem, 3vw, 2.25rem);
+  background: var(--stage);
+  animation-duration: 0.4s;
+}
+
+::view-transition-old(stage),
+::view-transition-new(stage) {
+  height: 100%;
+  object-fit: none; /* cut at the bottom instead of stretched */
+  object-position: top;
+  animation-duration: 0.14s;
+}
+
+::view-transition-new(stage) {
+  animation-duration: 0.25s;
+  animation-delay: 0.14s;
+}
+
 /* Every animation starts from another state and ends in the normal one, so nothing is lost. */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
-  *::after {
+  *::after,
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
     animation: none !important;
     transition: none !important;
   }
