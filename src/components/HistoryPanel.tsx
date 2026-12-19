@@ -46,7 +46,7 @@ export function HistoryPanel({ onOpen }: { onOpen: (result: AnalysisResult) => v
   return (
     <section className={styles.panel}>
       <h2>Ostatnie analizy</h2>
-      <ul>
+      <ul className={styles.list}>
         {items.map(({ id, savedAt, result }) => (
           <li key={id} className={styles.item}>
             <button

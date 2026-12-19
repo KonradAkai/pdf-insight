@@ -31,18 +31,14 @@
 
 .below {
   display: grid;
-  gap: 2rem 4rem;
+  justify-items: center;
+  gap: 2.5rem;
   padding: 2.5rem clamp(0.5rem, 5vw, 4rem) 0;
 }
 
 .privacy {
   max-width: 62ch;
   color: var(--ink-soft);
-  text-wrap: pretty;
-}
-
-@media (width >= 60rem) {
-  .below {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
+  text-align: center;
+  text-wrap: balance;
 }

@@ -40,8 +40,8 @@ export function StartScreen({ returning, onFiles, onOpen }: Props) {
       <div className={styles.below}>
         <p className={styles.privacy}>
           Plik zostaje w&nbsp;Twojej przeglądarce. Do analizy wysyłamy odczytany z&nbsp;niego tekst,
-          a&nbsp;przy skanach obraz strony. Przetwarza je Cloudflare Workers AI, a&nbsp;my ich nie
-          zapisujemy. Historia wyników jest tylko w&nbsp;tej przeglądarce.
+          a&nbsp;przy skanach obraz strony. Przetwarza je Cloudflare Workers&nbsp;AI, a&nbsp;my ich
+          nie zapisujemy. Historia wyników jest tylko w&nbsp;tej przeglądarce.
         </p>
         <HistoryPanel onOpen={onOpen} />
       </div>

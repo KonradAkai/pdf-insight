@@ -1,7 +1,13 @@
 .panel {
   display: grid;
-  align-content: start;
+  justify-items: center;
   gap: 1rem;
+  width: min(100%, 62ch);
+  text-align: center;
+}
+
+.list {
+  justify-self: stretch;
 }
 
 .item {
@@ -25,6 +31,11 @@
   background: none;
   overflow-wrap: anywhere;
   cursor: pointer;
+}
+
+/* The sample result stands alone, not in the list. */
+.panel > .open {
+  text-align: center;
 }
 
 .open:hover {
